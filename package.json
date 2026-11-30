@@ -16,6 +16,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
+    "db:seed": "tsx scripts/seed.ts",
     "db:types": "supabase gen types typescript --local > src/infrastructure/supabase/database.types.ts"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "supabase": "^3.4.0",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
