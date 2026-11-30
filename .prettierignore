@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+.next/
+coverage/
+design/
+docs/
+supabase/.temp/
+src/infrastructure/supabase/database.types.ts

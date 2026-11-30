@@ -1,0 +1,148 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { confirmMatch, saveAvailability, captainLink } from "@/application/captain";
+import { getOverview } from "@/application/overview";
+import type { Deps } from "@/application/ports";
+import { approveAndSend, getRoundBoard, moveMatch } from "@/application/rounds";
+import { createLeague, importTeams, saveCourts } from "@/application/setup";
+import { FixedClock } from "@/application/testing/in-memory";
+import { ManualViberChannel } from "../channels/viber";
+import { HmacLinkTokens } from "../links/hmac-tokens";
+import type { Database } from "./database.types";
+import { supabaseRepositories, type LineupClient } from "./repositories";
+
+const url = process.env.SUPABASE_URL!;
+const secret = process.env.SUPABASE_SECRET_KEY!;
+const publishable = process.env.SUPABASE_PUBLISHABLE_KEY!;
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+const admin: LineupClient = createClient<Database>(url, secret, noSession);
+const created = { venues: [] as string[], users: [] as string[] };
+
+async function createVenue(name: string) {
+  const { data, error } = await admin
+    .from("venues")
+    .insert({ name, city: "Novi Sad", slug: `test-${randomUUID().slice(0, 8)}` })
+    .select()
+    .single();
+  if (error) throw error;
+  created.venues.push(data.id);
+  return data;
+}
+
+function depsFor(client: LineupClient, now: Date): Deps {
+  return {
+    repos: supabaseRepositories(client),
+    clock: new FixedClock(now),
+    tokens: new HmacLinkTokens("integration-secret-with-32-characters-at-least"),
+    channel: new ManualViberChannel(),
+    baseUrl: "http://localhost:3000",
+  };
+}
+
+afterAll(async () => {
+  if (created.venues.length) await admin.from("venues").delete().in("id", created.venues);
+  for (const id of created.users) await admin.auth.admin.deleteUser(id);
+});
+
+describe("Supabase repositories", () => {
+  it("runs a round from import to confirmation", async () => {
+    const venue = await createVenue("Balon Test");
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    await saveCourts(deps, venue.id, ["Teren 1", "Teren 2"]);
+    const league = await createLeague(deps, venue.id, {
+      name: "Liga A",
+      legs: 1,
+      startDate: "2026-12-07",
+    });
+    const imported = await importTeams(deps, venue.id, [
+      { team: "Liman Kings", league: "Liga A", captain: "Petar M.", phone: "064 123 4567" },
+      { team: "Grbavica 021", league: "Liga A", captain: "Ivan S.", phone: "063 555 1212" },
+      { team: "Detelinara", league: "Liga A", captain: "Nikola K.", phone: "065 777 8899" },
+      { team: "Telep FC", league: "Liga A", captain: "Dušan P.", phone: "064 222 3344" },
+    ]);
+    expect(imported.saved).toBe(4);
+
+    const teams = await deps.repos.teams.list(venue.id, { leagueId: league.id });
+    expect(teams.map((team) => team.name)).toEqual([
+      "Liman Kings",
+      "Grbavica 021",
+      "Detelinara",
+      "Telep FC",
+    ]);
+    const tokenOf = (teamId: string) => {
+      const team = teams.find((candidate) => candidate.id === teamId)!;
+      return captainLink(deps, team).split("/k/")[1]!;
+    };
+    for (const team of teams)
+      await saveAvailability(deps, tokenOf(team.id), ["2@19:00", "2@20:00"]);
+
+    const board = await getRoundBoard(deps, venue.id, { leagueId: league.id });
+    expect(board.stats).toMatchObject({ scheduled: 2, total: 2, withoutCommonSlot: 0 });
+
+    const free = board.days[1]!.rows[3]!.cells[1]!;
+    const moved = await moveMatch(deps, venue.id, {
+      matchId: board.matches[0]!.id,
+      slot: free.slot,
+    });
+    expect(moved.warnings).toHaveLength(2);
+    await expect(
+      moveMatch(deps, venue.id, { matchId: board.matches[1]!.id, slot: free.slot }),
+    ).rejects.toThrow("Termin je zauzet.");
+
+    const sent = await approveAndSend(deps, venue.id, board.round.id);
+    expect(sent.delivery.url).toMatch(/^viber:\/\/forward\?text=/);
+
+    const match = (await deps.repos.matches.list(venue.id, { roundId: board.round.id }))[0]!;
+    await confirmMatch(deps, tokenOf(match.homeTeamId), match.id);
+    await confirmMatch(deps, tokenOf(match.awayTeamId), match.id);
+
+    const overviewDeps = depsFor(admin, new Date("2026-12-07T09:00:00Z"));
+    const overview = await getOverview(overviewDeps, venue.id);
+    expect(overview.kpis).toEqual({ confirmed: 1, waiting: 1, action: 0, total: 2 });
+    const events = await deps.repos.events.list(venue.id, match.id);
+    expect(events.map((event) => event.type)).toEqual([
+      "match_confirmed_by_team",
+      "match_confirmed_by_team",
+      "match_confirmed",
+    ]);
+  });
+
+  it("limits a signed-in manager to their own venues", async () => {
+    const mine = await createVenue("Moj balon");
+    const other = await createVenue("Tuđi balon");
+    const email = `manager-${randomUUID().slice(0, 8)}@lineup.test`;
+    const { data: user, error } = await admin.auth.admin.createUser({
+      email,
+      password: "lozinka-za-test",
+      email_confirm: true,
+    });
+    if (error) throw error;
+    created.users.push(user.user.id);
+    await admin.from("venue_members").insert({ venue_id: mine.id, user_id: user.user.id });
+
+    const client = createClient<Database>(url, publishable, noSession);
+    const signIn = await client.auth.signInWithPassword({ email, password: "lozinka-za-test" });
+    expect(signIn.error).toBeNull();
+
+    const venues = await client.from("venues").select("id");
+    expect(venues.data?.map((venue) => venue.id)).toEqual([mine.id]);
+
+    const insert = await client
+      .from("courts")
+      .insert({ venue_id: other.id, name: "Upad", position: 1 });
+    expect(insert.error).not.toBeNull();
+
+    const repos = supabaseRepositories(client);
+    await repos.courts.replace(mine.id, ["Teren 1"]);
+    expect((await repos.courts.list(mine.id)).map((court) => court.name)).toEqual(["Teren 1"]);
+    expect(await repos.venues.get(other.id)).toBeNull();
+  });
+
+  it("refuses anonymous access", async () => {
+    await createVenue("Javni test");
+    const anon = createClient<Database>(url, publishable, noSession);
+    const { data } = await anon.from("venues").select("id");
+    expect(data ?? []).toEqual([]);
+  });
+});

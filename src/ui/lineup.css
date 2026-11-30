@@ -1,0 +1,903 @@
+/*
+ * Layout for LineUp screens, built only from Reflektor tokens. Components that Reflektor
+ * defines (rf-btn, rf-badge, rf-match, rf-field, rf-list, rf-nav) come from its bundle.css.
+ * Widths without a token (content columns, phone column) are in rem or fractions.
+ */
+
+/* Typography helpers */
+.lu-eyebrow {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.lu-title {
+  font: var(--text-display-m);
+  text-transform: uppercase;
+}
+.lu-display {
+  font: var(--text-display-l);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.lu-section-title {
+  font: var(--text-title);
+}
+.lu-overline {
+  font: var(--text-label);
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lu-muted {
+  color: var(--ink-muted);
+}
+.lu-caption {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.lu-right {
+  text-align: right;
+}
+.lu-center {
+  text-align: center;
+}
+.lu-block {
+  display: block;
+}
+.lu-grow {
+  flex: 1;
+}
+.lu-strong {
+  font: var(--text-body-strong);
+}
+.lu-error {
+  font: var(--text-label);
+  color: var(--danger);
+}
+.lu-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Logo: text until a real mark exists. Lime on nav tile in light theme, on bg in dark. */
+.lu-logo {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--nav);
+  color: var(--accent);
+  font: var(--text-display-m);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+
+/* Manager shell */
+.lu-manager {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.lu-manager > .rf-nav {
+  flex: none;
+}
+.lu-nav__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lu-nav__footer {
+  margin-top: auto;
+  padding: var(--space-6) var(--space-3) 0;
+  color: var(--on-nav);
+  font: var(--text-caption);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lu-nav__footer button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-nav);
+  font: var(--text-caption);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+.lu-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+@media (max-width: 60rem) {
+  .lu-manager {
+    flex-direction: column;
+  }
+  .lu-manager > .rf-nav {
+    width: 100%;
+    min-height: 0;
+  }
+  .lu-nav__links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .lu-main {
+    padding: var(--space-5);
+  }
+}
+
+.lu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.lu-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* Cards and grids */
+.lu-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lu-card--muted {
+  background: var(--surface-muted);
+  border-color: transparent;
+}
+.lu-card--dashed {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+.lu-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.lu-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+.lu-columns--aside {
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+}
+@media (max-width: 70rem) {
+  .lu-columns--aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lu-columns--setup {
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+}
+@media (max-width: 48rem) {
+  .lu-columns--setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lu-stack--tight {
+  gap: var(--space-1);
+}
+.lu-stack--lg {
+  gap: var(--space-6);
+}
+.lu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.lu-spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* KPI tiles */
+.lu-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+}
+.lu-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lu-kpi__value {
+  font: var(--text-display-m);
+}
+.lu-kpi__label {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.lu-kpi--strong {
+  background: var(--strong);
+  border-color: var(--strong);
+}
+.lu-kpi--strong .lu-kpi__value {
+  color: var(--accent);
+}
+.lu-kpi--strong .lu-kpi__label {
+  color: var(--on-strong);
+}
+
+/* Tabs */
+.lu-tabs {
+  display: flex;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.lu-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font: var(--text-label);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.lu-tabs a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+/* Tables */
+.lu-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow-x: auto;
+}
+.lu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-body);
+}
+.lu-table th {
+  text-align: left;
+  font: var(--text-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  padding: var(--space-3) var(--space-4);
+}
+.lu-table td {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+.lu-table .lu-nowrap {
+  white-space: nowrap;
+}
+.lu-table td.lu-right,
+.lu-table th.lu-right {
+  text-align: right;
+}
+
+/* Small inline status (dot + text), for dense tables */
+.lu-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-label);
+}
+.lu-dot::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  outline: 1.5px solid var(--ink);
+}
+
+/* Round board: time × court grid */
+.lu-board {
+  display: grid;
+  grid-template-columns: 4rem repeat(var(--courts), minmax(8rem, 1fr));
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.lu-board__group {
+  display: contents;
+}
+.lu-board__head {
+  font: var(--text-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.lu-board__day {
+  grid-column: 1 / -1;
+  font: var(--text-title);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  padding-top: var(--space-3);
+}
+.lu-board__time {
+  font: var(--text-title);
+  font-family: var(--font-display);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+}
+.lu-cell {
+  min-height: var(--touch-min);
+  border-radius: var(--radius-s);
+  padding: var(--space-2) var(--space-3);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  text-align: left;
+  border: 1px solid transparent;
+}
+.lu-cell--free {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+}
+.lu-cell--match {
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  cursor: grab;
+}
+.lu-cell--match strong {
+  font: var(--text-label);
+  font-weight: 700;
+}
+.lu-cell--selected {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lu-cell--target {
+  border-color: var(--ink);
+  border-style: solid;
+  cursor: pointer;
+}
+.lu-cell--warn {
+  border-color: var(--signal);
+}
+button.lu-cell {
+  font: var(--text-caption);
+  cursor: pointer;
+}
+button.lu-cell:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Choice cards in the decision panel */
+.lu-choice {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font: var(--text-caption);
+  width: 100%;
+}
+.lu-choice strong {
+  font: var(--text-body-strong);
+}
+.lu-choice--recommended {
+  border: 2px solid var(--ink);
+}
+button.lu-choice {
+  cursor: pointer;
+}
+button.lu-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Setup steps */
+.lu-steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lu-steps a,
+.lu-steps span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  color: var(--ink);
+  text-decoration: none;
+  font: var(--text-label);
+}
+.lu-step__mark {
+  flex-shrink: 0;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  font-weight: 700;
+}
+.lu-step--done .lu-step__mark {
+  background: var(--strong);
+  color: var(--on-strong);
+  border-color: var(--strong);
+}
+.lu-step--current .lu-step__mark {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.lu-step--current {
+  font-weight: 700;
+}
+.lu-steps [aria-current="step"] {
+  font-weight: 700;
+}
+
+/* Progress */
+.lu-progress {
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+.lu-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--strong);
+  border-radius: var(--radius-full);
+}
+
+/* Forms beyond rf-field */
+.lu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+}
+.lu-filters {
+  grid-template-columns: minmax(min(100%, 14rem), 2fr) repeat(2, minmax(10rem, 1fr)) auto;
+  align-items: end;
+}
+@media (max-width: 48rem) {
+  .lu-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lu-row--end {
+  justify-content: flex-end;
+}
+.lu-form-grid .rf-field,
+.lu-form .rf-field {
+  max-width: none;
+}
+.rf-field select,
+.rf-field textarea {
+  min-height: calc(var(--touch-min) + var(--space-1));
+  padding: var(--space-3);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+}
+.rf-field textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+.rf-field select:focus-visible,
+.rf-field textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lu-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lu-check {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.lu-check input {
+  width: var(--space-6);
+  height: var(--space-6);
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* Toggle chips: days, times, positions */
+.lu-chips {
+  display: grid;
+  grid-template-columns: repeat(var(--chips, 4), minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.lu-chips--wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+.lu-chip {
+  position: relative;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-label);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.lu-chip--time {
+  min-height: var(--button-l);
+  font: var(--text-title);
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: var(--radius-l);
+}
+.lu-chip[aria-pressed="true"],
+.lu-chip:has(input:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.lu-chip--strong[aria-pressed="true"],
+.lu-chip--strong:has(input:checked) {
+  background: var(--strong);
+  color: var(--on-strong);
+  border-color: var(--strong);
+}
+.lu-chip:focus-visible,
+.lu-chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lu-chip input {
+  accent-color: var(--ink);
+}
+.lu-chip--radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Segmented control */
+.lu-segment {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-l);
+  background: var(--surface-muted);
+}
+.lu-segment a {
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-m);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font: var(--text-label);
+  font-weight: 600;
+}
+.lu-segment a[aria-current="page"] {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+/* Notice */
+.lu-note {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--surface-muted);
+  font: var(--text-label);
+  color: var(--ink);
+}
+.lu-note svg {
+  flex: none;
+}
+
+/* Avatar with initials */
+.lu-avatar {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: var(--text-title);
+  font-family: var(--font-display);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lu-avatar--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Phone screens (captains and free players) */
+.lu-phone {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.lu-phone__inner {
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lu-phone__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.lu-phone__bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+.lu-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font: var(--text-label);
+  align-self: flex-start;
+}
+.lu-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.lu-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  min-height: calc(var(--button-l) + var(--space-8));
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+  font: var(--text-body-strong);
+}
+.lu-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.rf-match {
+  max-width: none;
+}
+
+/* Selectable option rows (new slot) */
+.lu-option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  cursor: pointer;
+}
+.lu-option:has(input:checked) {
+  border: 2px solid var(--accent);
+}
+.lu-option--dashed {
+  border-style: dashed;
+  background: transparent;
+}
+.lu-option input {
+  width: var(--space-6);
+  height: var(--space-6);
+  accent-color: var(--accent);
+  flex: none;
+}
+.lu-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Schedule cards */
+.lu-fixture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.lu-fixture--next {
+  border-color: var(--accent);
+}
+.lu-fixture__opponent {
+  font: var(--text-display-m);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.lu-rate-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--text-body-strong);
+  text-decoration: none;
+}
+
+/* Big number (rating) */
+.lu-big {
+  font: var(--text-display-xl);
+}
+.lu-score {
+  font: var(--text-display-m);
+  font-weight: 800;
+}
+
+/* QR block */
+.lu-qr {
+  width: 100%;
+  max-width: 12rem;
+  aspect-ratio: 1;
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: var(--space-3);
+}
+.lu-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lu-fieldset legend {
+  font: var(--text-label);
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.lu-link-button {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lu-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lu-qr img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Dialog */
+.lu-dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-6);
+  width: min(100% - var(--space-8), 32rem);
+}
+.lu-dialog--wide {
+  width: min(100% - var(--space-8), 56rem);
+}
+.lu-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+/* Loading placeholder */
+.lu-skeleton {
+  border-radius: var(--radius-xl);
+  background: var(--surface-muted);
+  min-height: calc(var(--space-14) * 2);
+}
+.lu-toast {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.lu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
