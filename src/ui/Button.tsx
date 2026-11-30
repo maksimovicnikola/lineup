@@ -1,17 +1,22 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps } from "react";
 
-export type ButtonVariant = "primary" | "strong" | "secondary";
+/**
+ * Reflektor Button: primary (accent, one per screen), strong, secondary (outline).
+ * `item` is the compact action at the end of a list or table row; `item-secondary` is its outline.
+ */
+export type ButtonVariant = "primary" | "strong" | "secondary" | "item" | "item-secondary";
 
 type Style = { variant?: ButtonVariant; size?: "m" | "l"; block?: boolean };
 
 export function buttonClass({ variant = "secondary", size = "m", block }: Style): string {
+  if (variant === "item") return "rf-item__action";
+  if (variant === "item-secondary") return "rf-item__action lu-item-action--secondary";
   return ["rf-btn", `rf-btn--${variant}`, size === "l" && "rf-btn--l", block && "rf-btn--block"]
     .filter(Boolean)
     .join(" ");
 }
 
-/** Reflektor Button: primary (accent, one per screen), strong, secondary (outline). */
 export function Button({
   variant,
   size,
