@@ -25,3 +25,25 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,storage-api
+      - name: Export local Supabase keys
+        run: |
+          pnpm exec supabase status -o env \
+            | sed -n -e 's/^API_URL=/SUPABASE_URL=/p' \
+                     -e 's/^PUBLISHABLE_KEY=/SUPABASE_PUBLISHABLE_KEY=/p' \
+                     -e 's/^SECRET_KEY=/SUPABASE_SECRET_KEY=/p' \
+            | tr -d '"' >> "$GITHUB_ENV"
+      - run: pnpm test:integration
+      - if: always()
+        run: pnpm exec supabase stop --no-backup
