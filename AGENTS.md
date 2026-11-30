@@ -19,7 +19,6 @@ Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i diza
 
 | Šta | Putanja |
 | --- | --- |
-| Dijagrami iz briefa i UX mape (originalni screenshot-ovi; u dokumentima su kao Mermaid i tabele) | `docs/diagrams/` |
 | Product brief (problem, MVP scope, logika rasporeda, apstrakcija kanala, pravila) | [docs/Product brief aplikacija za organizaciju liga u balonima.md](<docs/Product brief aplikacija za organizaciju liga u balonima.md>) |
 | UX mapa ekrana i 4 korisnička toka (postavka, kolo, kapiten, slobodni igrač) | [docs/UX mapa ekrana i korisnički tokovi.md](<docs/UX mapa ekrana i korisnički tokovi.md>) |
 | Reflektor: principi, ton, boje, tipografija | [design/reflektor/README.md](design/reflektor/README.md) |
@@ -30,7 +29,7 @@ Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i diza
 | Reflektor komponente: specifikacije | `design/reflektor/api/components/<Naziv>.md` |
 | Reflektor manifest | [design/reflektor/manifest.json](design/reflektor/manifest.json) |
 | Wireframe-ovi svih 15 ekrana: indeks, poznata odstupanja | [design/wireframes/README.md](design/wireframes/README.md) |
-| Wireframe-ovi po ekranu (PNG izgled, TXT tekstovi) | `design/wireframes/screens/` (izvorni `design/wireframes/balon-liga-wireframe-ovi.html` je spakovan i u `.cursorignore`) |
+| Wireframe-ovi po ekranu (PNG izgled, TXT tekstovi) | `design/wireframes/screens/` (izvorni HTML iz Claude Design-a nije u gitu) |
 
 ## Pravila za rad
 

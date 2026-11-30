@@ -1,6 +1,6 @@
 # Wireframe-ovi
 
-Izvor: `balon-liga-wireframe-ovi.html` (spakovan HTML iz Claude Design-a, otvori u browseru). Za rad sa agentima koristi `screens/`: za svaki ekran postoji PNG (izgled) i TXT (tačni tekstovi sa ekrana). PNG i TXT su izvučeni iz HTML-a headless Chrome-om; ako se HTML promeni, treba ih ponovo izvući.
+Izvor je spakovan HTML iz Claude Design-a; nije u gitu (u `.gitignore`), čuva se samo lokalno. Za rad sa agentima koristi `screens/`: za svaki ekran postoji PNG (izgled) i TXT (tačni tekstovi sa ekrana). PNG i TXT su izvučeni iz HTML-a headless Chrome-om; ako se HTML promeni, treba ih ponovo izvući.
 
 Menadžerski ekrani su 1440 px (svetla tema, bočni meni), ekrani kapitena i igrača 390 × 844 (tamna tema).
 

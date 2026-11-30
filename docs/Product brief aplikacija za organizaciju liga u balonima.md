@@ -79,7 +79,7 @@ Arhitektura treba od početka da podrži više balona, iako MVP ima samo jedan. 
 
 Raspored se pravi unapred iz dostupnosti ekipa, pa se pregovara samo kada neko otkaže ili par nema zajednički termin.
 
-**Pregovara se samo kada kapiten otkaže termin** ([original](diagrams/tok-jednog-kola.png))
+**Pregovara se samo kada kapiten otkaže termin**
 
 ```mermaid
 flowchart LR
@@ -182,7 +182,7 @@ Najrizičnija pretpostavka je da će kapiteni odgovarati preko linka umesto da p
 
 Predlog: pilot počinje u 11. nedelji sa jednom ligom i širi se na sve četiri tek kada kapiteni prihvate link.
 
-**Pilot kreće u 11. nedelji, posle testa na pravim podacima** ([original](diagrams/plan-do-pilota.png))
+**Pilot kreće u 11. nedelji, posle testa na pravim podacima**
 
 | Nedelja | Faza | Sadržaj | Kapija posle faze |
 | --- | --- | --- | --- |

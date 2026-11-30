@@ -12,3 +12,7 @@ next-env.d.ts
 .supabase/
 npm-debug.log*
 pnpm-debug.log*
+
+# Claude / Claude Design exports already converted into the repo (kept locally only)
+design/wireframes/balon-liga-wireframe-ovi.html
+docs/diagrams/

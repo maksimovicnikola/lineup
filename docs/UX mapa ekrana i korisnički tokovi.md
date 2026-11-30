@@ -8,7 +8,7 @@ Mapa ekrana i četiri ključna toka koji su ulaz za wireframe-ove u Claude Desig
 
 Proizvod ima tri ulaza, a samo menadžer ima pravu aplikaciju; kapiten i slobodni igrač dolaze preko linka.
 
-**Menadžer upravlja balonom, kapiteni i igrači samo odgovaraju preko linka** ([original](diagrams/mapa-ekrana.png))
+**Menadžer upravlja balonom, kapiteni i igrači samo odgovaraju preko linka**
 
 | Menadžer (web, računar · 7 ekrana) | Kapiten (link, telefon · 5 ekrana) | Slobodni igrač (link ili QR, telefon · 2 ekrana) |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Ovo je ekran na kome menadžer štedi najviše vremena: od klika do poslatog kol
 
 Kapiten koji je već uneo dostupnost potvrđuje meč jednim tapom; dostupnost se unosi samo prvi put i kada se promeni.
 
-**Kapiten potvrđuje meč jednim tapom** ([original](diagrams/tok-kapitena.png))
+**Kapiten potvrđuje meč jednim tapom**
 
 ```mermaid
 flowchart TD

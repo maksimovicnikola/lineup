@@ -16,5 +16,5 @@ TypeScript, Next.js 16 (App Router), React 19, običan CSS preko Reflektor token
 | --- | --- |
 | `docs/` | Product brief i UX mapa sa korisničkim tokovima |
 | `design/reflektor/` | Reflektor dizajn sistem: tokeni, komponente, specifikacije |
-| `design/wireframes/` | HTML wireframe-ovi svih ekrana (jedan samostalan fajl; otvori u browseru) |
+| `design/wireframes/` | Wireframe-ovi svih ekrana kao PNG i TXT, sa indeksom |
 | `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor) |

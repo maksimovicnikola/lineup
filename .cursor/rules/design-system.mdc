@@ -19,7 +19,7 @@ Putanje:
 - Principi i ton: `design/reflektor/README.md`
 - Komponente: `design/reflektor/components/bundle.css`, `design/reflektor/components/<Naziv>/README.md` i `preview.html`
 - Specifikacije: `design/reflektor/api/components/<Naziv>.md`
-- Wireframe-ovi: indeks `design/wireframes/README.md`, po ekranu `design/wireframes/screens/NN-<ekran>.png` (izgled) i `.txt` (tekstovi). Izvorni `design/wireframes/balon-liga-wireframe-ovi.html` je spakovan i u `.cursorignore`; ne čitaj ga.
+- Wireframe-ovi: indeks `design/wireframes/README.md`, po ekranu `design/wireframes/screens/NN-<ekran>.png` (izgled) i `.txt` (tekstovi). Izvorni HTML iz Claude Design-a nije u gitu; ne čitaj ga.
 
 Pre izrade ili izmene ekrana:
 1. Nađi ekran u `design/wireframes/README.md` i pogledaj njegov PNG i TXT.
