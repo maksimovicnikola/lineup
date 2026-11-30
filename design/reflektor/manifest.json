@@ -4,6 +4,7 @@
   "namespace": "Reflektor",
   "files": [
     "components/Button/README.md",
+    "components/Cover/README.md",
     "components/ListItem/README.md",
     "components/MatchCard/README.md",
     "components/SideNav/README.md",
@@ -14,6 +15,11 @@
   ],
   "libraries": [],
   "components": [
+    {
+      "name": "Cover",
+      "group": "Brend",
+      "summary": "Naslovna kartica sistema sa nazivom, sloganom i ilustracijom od blokova; samo za brend i pregled, nije deo ekrana aplikacije."
+    },
     {
       "name": "Button",
       "group": "Akcije",
