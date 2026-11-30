@@ -40,3 +40,27 @@ export function optional<T>(result: Result<T>): T | null {
 export function check(result: { error: PostgrestError | null }): void {
   if (result.error) fail(result.error);
 }
+
+/** PostgREST returns at most this many rows per request (`max_rows`). */
+const PAGE_SIZE = 1000;
+
+/** Reads every page of a query; the query needs a unique order so pages do not overlap. */
+export async function allPages<T>(
+  page: (from: number, to: number) => PromiseLike<Result<T[] | null>>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const batch = required(await page(from, from + PAGE_SIZE - 1));
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) return rows;
+  }
+}
+
+/** Ids go into the request URL, so long lists are split into several requests. */
+export function chunks<T>(items: readonly T[], size = 100): T[][] {
+  const result: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    result.push(items.slice(index, index + size));
+  }
+  return result;
+}

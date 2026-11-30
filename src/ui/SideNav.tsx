@@ -11,6 +11,7 @@ const MANAGER_NAV = [
   { href: "/lige", label: "Lige" },
   { href: "/ekipe", label: "Ekipe i kapiteni" },
   { href: "/igraci", label: "Slobodni igrači" },
+  { href: "/metrike", label: "Metrike pilota" },
   { href: "/podesavanja", label: "Podešavanja" },
 ] as const;
 
