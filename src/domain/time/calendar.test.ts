@@ -1,5 +1,7 @@
 import {
   addDays,
+  onWeekday,
+  type Weekday,
   formatDateLong,
   formatDateShort,
   isoWeekday,
@@ -44,5 +46,19 @@ describe("calendar", () => {
   it("formats dates in Serbian", () => {
     expect(formatDateLong("2026-12-08")).toBe("Utorak, 8. dec");
     expect(formatDateShort("2026-12-08")).toBe("uto 8. dec");
+  });
+});
+
+describe("weekday phrases", () => {
+  it("says on which day, in the accusative", () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map((day) => onWeekday(day as Weekday))).toEqual([
+      "u ponedeljak",
+      "u utorak",
+      "u sredu",
+      "u četvrtak",
+      "u petak",
+      "u subotu",
+      "u nedelju",
+    ]);
   });
 });

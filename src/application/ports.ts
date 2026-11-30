@@ -139,6 +139,7 @@ export type TeamPatch = Partial<
 >;
 
 export interface TeamRepository {
+  /** In insertion order; round robin pairing depends on a stable order. */
   list(venueId: string, filter?: { leagueId?: string }): Promise<Team[]>;
   get(venueId: string, teamId: string): Promise<Team | null>;
   /** Used by link flows, where the venue is known only after the team is found. */

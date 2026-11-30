@@ -33,6 +33,8 @@ export class InMemoryDb {
   messages: MessageLogEntry[] = [];
   private sequence = 0;
   private tick = 0;
+  /** Set by the test context so stored timestamps follow the fake clock. */
+  now: (() => Date) | null = null;
 
   id(prefix: string): string {
     this.sequence += 1;
@@ -40,6 +42,7 @@ export class InMemoryDb {
   }
 
   timestamp(): string {
+    if (this.now) return this.now().toISOString();
     this.tick += 1;
     return new Date(Date.UTC(2026, 0, 1, 0, 0, this.tick)).toISOString();
   }
@@ -361,6 +364,7 @@ export function createTestContext(now = new Date("2026-11-30T09:00:00Z")): TestC
   };
   db.venues.push(venue);
   const clock = new FixedClock(now);
+  db.now = () => clock.now();
   const channel = new RecordingChannel();
   return {
     db,

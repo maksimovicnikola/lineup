@@ -176,3 +176,18 @@ export function formatDateSpan(from: IsoDate, to: IsoDate): string {
   if (start.month === end.month) return `${start.day}–${end.day}. ${MONTH_LONG[end.month - 1]}`;
   return `${formatDayMonth(from)} – ${formatDayMonth(to)}`;
 }
+
+const WEEKDAY_ACCUSATIVE = [
+  "ponedeljak",
+  "utorak",
+  "sredu",
+  "četvrtak",
+  "petak",
+  "subotu",
+  "nedelju",
+];
+
+/** "u sredu" */
+export function onWeekday(weekday: Weekday): string {
+  return `u ${WEEKDAY_ACCUSATIVE[weekday - 1]}`;
+}

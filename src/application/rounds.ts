@@ -97,12 +97,6 @@ function legOf(number: number, teamCount: number, legs: 1 | 2): number {
   return perLeg > 0 ? Math.floor((number - 1) / perLeg) : 0;
 }
 
-function orderedTeams(teams: readonly Team[]): Team[] {
-  return [...teams].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-  );
-}
-
 function middleMinute(venue: Venue): number {
   const times = weeklyTimes(venue.settings).map(parseTime);
   return ((times[0] ?? 0) + (times[times.length - 1] ?? 0)) / 2;
@@ -161,7 +155,7 @@ async function loadRoundContext(deps: Deps, venueId: string, round: Round): Prom
     venue,
     league,
     round,
-    teams: orderedTeams(teams),
+    teams,
     courts,
     slots: weekSlots(
       round.weekStart,

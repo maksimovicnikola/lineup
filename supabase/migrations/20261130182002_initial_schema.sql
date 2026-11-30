@@ -42,6 +42,7 @@ create table public.leagues (
 
 create table public.teams (
   id uuid primary key default gen_random_uuid(),
+  seq bigint generated always as identity,
   venue_id uuid not null references public.venues (id) on delete cascade,
   league_id uuid not null references public.leagues (id) on delete cascade,
   name text not null check (length(trim(name)) > 0),
