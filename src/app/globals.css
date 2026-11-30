@@ -18,3 +18,9 @@ h3,
 p {
   margin: 0;
 }
+
+/* The browser's blue is not in the Reflektor palette; links take the text color. */
+a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
