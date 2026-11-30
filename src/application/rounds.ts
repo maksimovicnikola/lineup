@@ -24,6 +24,7 @@ import {
 } from "@/domain/scheduling/slots";
 import { addDays, formatDateLong, type IsoDate } from "@/domain/time/calendar";
 import { roundDeadlines } from "@/domain/venue/venue-settings";
+import { availabilityLock, lacksAvailability, type AvailabilityLock } from "./availability";
 import { AppError, requireFound } from "./errors";
 import { loadMatch, loadRound, loadVenue, nameMap, today } from "./lookups";
 import { BY_MANAGER, saveChange } from "./match-changes";
@@ -273,6 +274,8 @@ export type RoundBoard = {
   days: BoardDay[];
   matches: BoardMatch[];
   decisions: BoardDecision[];
+  missingAvailability: Pick<Team, "id" | "name" | "captainName">[];
+  availabilityLock: AvailabilityLock;
   stats: {
     scheduled: number;
     total: number;
@@ -363,11 +366,15 @@ function roundBoard(ctx: RoundContext, now: Date): RoundBoard {
     days: boardDays(ctx, matches),
     matches,
     decisions,
+    missingAvailability: ctx.teams
+      .filter(lacksAvailability)
+      .map(({ id, name, captainName }) => ({ id, name, captainName })),
+    availabilityLock: availabilityLock(ctx.round.weekStart, ctx.venue.settings, now),
     stats: {
       scheduled: matches.filter((match) => match.slot).length,
       total: matches.length,
       withoutCommonSlot: decisions.length,
-      availabilityEntered: ctx.teams.filter((team) => team.availability.length > 0).length,
+      availabilityEntered: ctx.teams.filter((team) => !lacksAvailability(team)).length,
       teamCount: ctx.teams.length,
     },
   };

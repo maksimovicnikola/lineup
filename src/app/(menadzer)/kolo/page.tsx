@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { openRoundBoard, type LeagueOption } from "@/application/rounds";
+import type { AvailabilityLock } from "@/application/availability";
+import { openRoundBoard, type LeagueOption, type RoundBoard } from "@/application/rounds";
 import { searchParam } from "@/app/_shared/params";
+import { formatDeadline } from "@/domain/messaging/messages";
+import { count, NOUN } from "@/domain/text/plural";
 import { formatDateSpan } from "@/domain/time/calendar";
 import { requireManager } from "@/server/auth";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button, ButtonLink } from "@/ui/Button";
 import { ChannelAction } from "@/ui/ChannelButton";
-import { Kpi, PageHeader, StatusBadge } from "@/ui/primitives";
-import { approveAndSendAction, regenerateAction } from "../_actions/round";
+import { Kpi, List, ListItem, PageHeader, StatusBadge } from "@/ui/primitives";
+import {
+  approveAndSendAction,
+  regenerateAction,
+  remindAvailabilityAction,
+  remindAvailabilityAllAction,
+} from "../_actions/round";
 import { RoundBoardView } from "./RoundBoardView";
 
 export const metadata: Metadata = { title: "Kolo · LineUp" };
@@ -30,6 +38,56 @@ function LeagueTabs({ leagues, current }: { leagues: LeagueOption[]; current: st
         </Link>
       ))}
     </nav>
+  );
+}
+
+function MissingAvailability({
+  roundId,
+  teams,
+  lock,
+  channelLabel,
+}: {
+  roundId: string;
+  teams: RoundBoard["missingAvailability"];
+  lock: AvailabilityLock;
+  channelLabel: string;
+}) {
+  return (
+    <section className="lu-card" aria-labelledby="bez-dostupnosti">
+      <div className="lu-spread">
+        <div>
+          <h2 id="bez-dostupnosti" className="lu-section-title">
+            Bez dostupnosti: {count(teams.length, NOUN.team)}
+          </h2>
+          <p className="lu-muted">
+            {lock.passed
+              ? "Dostupnost je zaključana, pa ove ekipe nemaju termin u predlogu."
+              : `Rok za unos je do ${formatDeadline(lock.deadline)}. Bez dostupnosti ekipa ne dobija termin.`}
+          </p>
+        </div>
+        <ChannelAction
+          action={remindAvailabilityAllAction.bind(null, roundId)}
+          label="Podseti sve u grupi"
+          variant="secondary"
+        />
+      </div>
+      <List label="Ekipe bez dostupnosti">
+        {teams.map((team) => (
+          <ListItem
+            key={team.id}
+            title={team.name}
+            meta={`Kapiten ${team.captainName}`}
+            action={
+              <ChannelAction
+                variant="item"
+                action={remindAvailabilityAction.bind(null, roundId, team.id)}
+                label={`Podseti na ${channelLabel}`}
+              />
+            }
+          />
+        ))}
+      </List>
+    </section>
   );
 }
 
@@ -147,6 +205,14 @@ export default async function RoundPage({ searchParams }: PageProps<"/kolo">) {
         <p className="lu-muted">
           Kolo se šalje kada svaki meč ima termin ili je prebačen u sledeće kolo.
         </p>
+      )}
+      {round.status === "draft" && board.missingAvailability.length > 0 && (
+        <MissingAvailability
+          roundId={round.id}
+          teams={board.missingAvailability}
+          lock={board.availabilityLock}
+          channelLabel={deps.channel.label}
+        />
       )}
       <RoundBoardView key={round.id} board={board} initialMatchId={searchParam(query, "mec")} />
     </>
