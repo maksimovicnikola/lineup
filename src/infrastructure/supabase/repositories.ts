@@ -224,6 +224,9 @@ function rounds(db: LineupClient): RoundRepository {
       );
       return toRound(row);
     },
+    async delete(venueId, roundId) {
+      check(await db.from("rounds").delete().eq("venue_id", venueId).eq("id", roundId));
+    },
   };
 }
 
@@ -395,6 +398,7 @@ function events(db: LineupClient): MatchEventRepository {
               type,
               payload,
               channel: entry.channel,
+              created_at: entry.at.toISOString(),
             };
           }),
         ),

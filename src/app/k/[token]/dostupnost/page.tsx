@@ -17,7 +17,7 @@ export default async function AvailabilityPage({ params }: PageProps<"/k/[token]
         <h1 className="lu-display">Kada možete da igrate?</h1>
         {firstTime ? (
           <p className="lu-muted">
-            Dobro došli, {team.captainName}. Prvo označite sve termine u kojima ekipa {team.name}{" "}
+            {team.captainName}, dobro došli. Prvo označite sve termine u kojima ekipa {team.name}{" "}
             može da igra. Ovo radite jednom, a kasnije menjate kad god zatreba.
           </p>
         ) : (

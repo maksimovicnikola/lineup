@@ -180,6 +180,8 @@ export interface RoundRepository {
     roundId: string,
     patch: Partial<Pick<Round, "status" | "sentAt">>,
   ): Promise<Round>;
+  /** Removes the round together with its matches. */
+  delete(venueId: string, roundId: string): Promise<void>;
 }
 
 export interface MatchRepository {
@@ -220,9 +222,10 @@ export interface RatingRepository {
 }
 
 export interface MatchEventRepository {
+  /** `at` comes from the app clock, the same clock deadlines are measured with. */
   append(
     venueId: string,
-    entries: readonly { actor: Actor; event: HistoryEvent; channel: string }[],
+    entries: readonly { actor: Actor; event: HistoryEvent; channel: string; at: Date }[],
   ): Promise<void>;
   /** History of the given matches, oldest first. */
   list(venueId: string, matchIds: readonly string[]): Promise<MatchEventRecord[]>;

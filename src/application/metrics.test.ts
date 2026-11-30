@@ -1,7 +1,8 @@
 import { confirmMatch } from "./captain";
 import { pilotMetrics } from "./metrics";
 import { confirmForTeams } from "./overview";
-import { addCourts, addLeague, sendRound } from "./testing/fixtures";
+import { approveAndSend, postponeMatch } from "./rounds";
+import { addCourts, addLeague, openBoard, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
 describe("pilot metrics", () => {
@@ -44,6 +45,20 @@ describe("pilot metrics", () => {
     expect(metrics.answeredOnTime).toEqual({ count: 3, total: 4, rate: 0.75 });
     expect(metrics.hoursToComplete).toEqual({ median: 167, within48: 0, complete: 1, rounds: 1 });
     expect(metrics.managerDecisions).toBe(1);
+  });
+
+  it("counts the manager's decisions only after the round went out", async () => {
+    const ctx = createTestContext(new Date("2026-12-01T09:00:00Z"));
+    await addCourts(ctx);
+    const { league } = await addLeague(ctx, { teams: 4 });
+    const board = await openBoard(ctx, { leagueId: league.id });
+    await postponeMatch(ctx.deps, ctx.venue.id, board.matches[0]!.id);
+    await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+
+    expect((await pilotMetrics(ctx.deps, ctx.venue.id)).rounds[0]).toMatchObject({
+      answers: { onTime: 0, total: 2 },
+      managerDecisions: 0,
+    });
   });
 
   it("has nothing to measure before the first round is sent", async () => {

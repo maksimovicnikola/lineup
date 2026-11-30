@@ -254,6 +254,10 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* Beside a long title the title wraps, not the button label. */
+.lu-spread .rf-btn {
+  white-space: nowrap;
+}
 
 /* KPI tiles */
 .lu-kpis {

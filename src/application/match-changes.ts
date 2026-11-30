@@ -12,9 +12,10 @@ export async function recordEvents(
   source: ChangeSource,
 ): Promise<void> {
   if (events.length === 0) return;
+  const at = deps.clock.now();
   await deps.repos.events.append(
     venueId,
-    events.map((event) => ({ event, ...source })),
+    events.map((event) => ({ event, ...source, at })),
   );
 }
 

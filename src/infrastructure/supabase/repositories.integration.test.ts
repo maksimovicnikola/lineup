@@ -167,6 +167,7 @@ describe("Supabase repositories", () => {
         actor: "manager" as const,
         event: { type: "proposal_forwarded" as const, matchId },
         channel: "app",
+        at: new Date(),
       })),
     );
 

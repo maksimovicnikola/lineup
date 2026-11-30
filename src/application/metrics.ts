@@ -85,8 +85,12 @@ function measureRound(
     answers: { onTime, total: counted.length * SIDES.length },
     completedAfterHours: !open && last ? hoursBetween(round.sentAt, last) : null,
     lateCancellations: events.filter((event) => event.type === "late_cancellation").length,
+    // Moving a match while planning is not a decision the captains could have made.
     managerDecisions: events.filter(
-      (event) => event.actor === "manager" && DECISIONS.includes(event.type),
+      (event) =>
+        event.actor === "manager" &&
+        DECISIONS.includes(event.type) &&
+        Date.parse(event.createdAt) > Date.parse(round.sentAt),
     ).length,
   };
 }

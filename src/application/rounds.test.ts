@@ -29,6 +29,39 @@ describe("round lifecycle", () => {
     expect(ctx.db.rounds).toEqual([]);
   });
 
+  it("drops a new draft whose planning failed, so the next visit plans it again", async () => {
+    const { ctx, league } = await setup();
+    const { replaceForRound } = ctx.deps.repos.matches;
+    ctx.deps.repos.matches.replaceForRound = () => Promise.reject(new Error("Termin je zauzet."));
+    await expect(openRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id })).rejects.toThrow(
+      "Termin je zauzet.",
+    );
+    expect(ctx.db.rounds).toEqual([]);
+
+    ctx.deps.repos.matches.replaceForRound = replaceForRound;
+    const board = await openBoard(ctx, { leagueId: league.id });
+    expect(board.matches).toHaveLength(3);
+  });
+
+  it("carries a pair moved to the next round twice into the following round once", async () => {
+    const { ctx, league } = await setup({ teams: 4 });
+    const first = await openBoard(ctx, { leagueId: league.id });
+    const moved = first.matches[0]!;
+    const samePair = (match: { homeTeamId: string; awayTeamId: string }) =>
+      [match.homeTeamId, match.awayTeamId].sort().join() ===
+      [moved.homeTeamId, moved.awayTeamId].sort().join();
+    await postponeMatch(ctx.deps, ctx.venue.id, moved.id);
+    await approveAndSend(ctx.deps, ctx.venue.id, first.round.id);
+
+    const second = await openBoard(ctx, { leagueId: league.id, number: 2 });
+    await postponeMatch(ctx.deps, ctx.venue.id, second.matches.find(samePair)!.id);
+    await approveAndSend(ctx.deps, ctx.venue.id, second.round.id);
+
+    const third = await openBoard(ctx, { leagueId: league.id, number: 3 });
+    expect(third.matches.filter(samePair)).toHaveLength(1);
+    expect(third.matches).toHaveLength(3);
+  });
+
   it("opens the last round instead of creating one past the end of the season", async () => {
     const { ctx, league } = await setup();
     const board = await openBoard(ctx, { leagueId: league.id, number: 99 });

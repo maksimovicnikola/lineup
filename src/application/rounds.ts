@@ -148,7 +148,10 @@ function playedPairs(ctx: RoundContext): Set<string> {
   );
 }
 
-/** Pairs postponed in earlier rounds that no other round has picked up yet. */
+/**
+ * Pairs postponed in earlier rounds that no other round has picked up yet. A pair postponed
+ * again in a later round has a postponed match in each of those rounds, but it is carried once.
+ */
 function carriedOver(ctx: RoundContext): Pair[] {
   const pickedUp = new Set(
     ctx.leagueMatches
@@ -160,14 +163,19 @@ function carriedOver(ctx: RoundContext): Pair[] {
       )
       .map((match) => pairKey(match.homeTeamId, match.awayTeamId)),
   );
-  return ctx.leagueMatches
-    .filter(
-      (match) =>
-        match.status === "postponed" &&
-        (ctx.roundNumbers.get(match.roundId) ?? 0) < ctx.round.number &&
-        !pickedUp.has(pairKey(match.homeTeamId, match.awayTeamId)),
-    )
-    .map((match) => ({ home: match.homeTeamId, away: match.awayTeamId }));
+  const carried = new Map<string, Pair>();
+  for (const match of ctx.leagueMatches) {
+    const key = pairKey(match.homeTeamId, match.awayTeamId);
+    if (
+      match.status === "postponed" &&
+      (ctx.roundNumbers.get(match.roundId) ?? 0) < ctx.round.number &&
+      !pickedUp.has(key) &&
+      !carried.has(key)
+    ) {
+      carried.set(key, { home: match.homeTeamId, away: match.awayTeamId });
+    }
+  }
+  return [...carried.values()];
 }
 
 /** Future slots of the week that no match holds, not counting the matches in `except`. */
@@ -238,7 +246,13 @@ export async function ensureRound(deps: Deps, venueId: string, league: League, n
     weekStart: roundWeekStart(league.startDate, number),
     status: "draft",
   });
-  await replan(deps, await loadRoundContext(deps, venueId, round));
+  try {
+    await replan(deps, await loadRoundContext(deps, venueId, round));
+  } catch (error) {
+    // A draft without matches would stay empty, so the next visit plans the round again.
+    await deps.repos.rounds.delete(venueId, round.id);
+    throw error;
+  }
   return round;
 }
 

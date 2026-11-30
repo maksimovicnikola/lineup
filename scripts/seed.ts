@@ -13,6 +13,7 @@ import {
   noneFits,
   proposeSlot,
   ratePlayer,
+  recordPlayerContact,
   saveAvailability,
 } from "../src/application/captain";
 import { createLeague } from "../src/application/leagues";
@@ -325,11 +326,13 @@ async function main() {
       const home = captainToken(teamsById, match.homeTeamId);
       const away = captainToken(teamsById, match.awayTeamId);
       const start = at(match.slot.date, match.slot.time);
+      const changeable =
+        start.getTime() - now.getTime() > DEFAULT_SETTINGS.freeCancellationHours * 3_600_000;
       if (start <= now || index % 4 !== 3) {
         await confirmMatch(deps, home, match.id);
         if (index % 5 !== 2 || start <= now) await confirmMatch(deps, away, match.id);
       }
-      if (leagueIndex === 0 && index === 3 && start > now) {
+      if (leagueIndex === 0 && index === 3 && changeable) {
         const options = await alternativesFor(deps, away, match.id);
         const slot = options.slots[0];
         if (slot) {
@@ -338,24 +341,26 @@ async function main() {
             await forwardProposal(deps, venueId, match.id).catch(() => undefined);
         }
       }
-      if (leagueIndex === 1 && index === 3 && start > now) {
+      if (leagueIndex === 1 && index === 3 && changeable) {
         const options = await alternativesFor(deps, home, match.id);
         if (options.slots[0]) await proposeSlot(deps, home, match.id, options.slots[0]);
+      }
+      if (leagueIndex === 0 && index === 1 && start > now) {
+        const keeper = players.find((player) => player.position !== "field");
+        if (keeper) await recordPlayerContact(deps, home, match.id, keeper.id, "goalkeeper");
       }
       if (leagueIndex === 2 && index === 3 && start > now) await noneFits(deps, home, match.id);
       if (leagueIndex === 3 && index === 3 && start > now) {
         clock.set(at(match.slot.date, match.slot.time, -18));
         const phone = teamsById.get(match.homeTeamId)!.captainPhone;
         await cancelLateMatch(deps, home, match.id, phone.slice(-3));
-        await admin
-          .from("match_events")
-          .update({ created_at: clock.now().toISOString() })
-          .eq("match_id", match.id)
-          .eq("type", "late_cancellation");
         clock.set(now);
       }
     }
   }
+
+  // A captain in Liga A cleared the team's availability, so the next round shows a reminder.
+  await deps.repos.teams.update(venueId, teams[1]!.id, { availability: [] });
 
   const someTeam = teams[0]!;
   console.log("\nDemo je spreman.");
