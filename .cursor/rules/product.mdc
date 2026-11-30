@@ -1,0 +1,20 @@
+---
+description: "Sažetak proizvoda LineUp i putanje do briefa i UX mape"
+alwaysApply: true
+---
+
+# Proizvod
+
+LineUp: menadžer balona dobija automatski raspored ligaških mečeva prema dostupnosti ekipa; kapiteni potvrđuju, otkazuju ili traže zamenu preko ličnog linka (bez naloga, bez instalacije); slobodni igrači se prijavljuju formom. Menadžer koristi web aplikaciju (računar prvo), kapiten telefon (jedan tap po ekranu).
+
+Ključna ograničenja iz briefa:
+- Komunikacija ide kroz sloj kanala (događaji, neutralna poruka, adapteri). Jezgro nikad ne zna za Viber/WhatsApp; nazivi kanala u UI dolaze iz adaptera i podešavanja balona.
+- Odgovori kapitena su isključivo strukturirane komande (potvrda, otkazivanje, izbor alternative), bez tumačenja slobodnog teksta.
+- Višebalonska (tenant) arhitektura od početka; samostalna registracija balona ne ulazi u MVP.
+- Obavezna pravila rasporeda: obe ekipe dostupne, najviše 3 meča istovremeno, najviše jedan meč po ekipi po kolu, par se ne ponavlja dok se krug ne završi.
+
+Izvorna dokumenta (čitaj ih sa @ kada zadatak dira ekran, tok, pravila rasporeda ili komunikaciju):
+- Brief: `docs/Product brief aplikacija za organizaciju liga u balonima.md`
+- UX mapa i tokovi: `docs/UX mapa ekrana i korisnički tokovi.md`
+
+Ne kopiraj sadržaj dokumenata u kod ili rule; upućuj na njih.

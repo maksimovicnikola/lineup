@@ -1,0 +1,38 @@
+# AGENTS.md
+
+## Šta je proizvod
+
+LineUp je aplikacija za menadžere fudbalskih balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni i slobodni igrači ne instaliraju ništa: odgovaraju preko ličnog linka sa tokenom (bez naloga), a obaveštenja idu kanalom koji već koriste. U pilotu je to Viber, ali je kanal zamenljiv (WhatsApp, SMS, web push, AI asistent) preko apstrakcije kanala, bez promene logike rasporeda. Pilot je jedan balon u Novom Sadu (3 terena, 60–80 ekipa, ~4 lige); arhitektura od početka podržava više balona (tenant). Kupac je menadžer (računar), kapiten radi na telefonu (jedan tap).
+
+## Stack
+
+- TypeScript (strict), Next.js 16 App Router, React 19
+- Običan CSS preko Reflektor tokena (CSS varijable), bez CSS framework-a
+- Supabase (Auth + RLS)
+- Vitest za testove, pnpm kao package manager
+- Jedna aplikacija za sada (bez monorepoa)
+
+Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i dizajn sistem.
+
+## Gde su izvorna dokumenta
+
+| Šta | Putanja |
+| --- | --- |
+| Product brief (problem, MVP scope, logika rasporeda, apstrakcija kanala, pravila) | [docs/Product brief aplikacija za organizaciju liga u balonima.md](<docs/Product brief aplikacija za organizaciju liga u balonima.md>) |
+| UX mapa ekrana i 4 korisnička toka (postavka, kolo, kapiten, slobodni igrač) | [docs/UX mapa ekrana i korisnički tokovi.md](<docs/UX mapa ekrana i korisnički tokovi.md>) |
+| Reflektor: principi, ton, boje, tipografija | [design/reflektor/README.md](design/reflektor/README.md) |
+| Reflektor tokeni (izvor istine, CSS varijable) | [design/reflektor/tokens.css](design/reflektor/tokens.css), [design/reflektor/tokens.json](design/reflektor/tokens.json) |
+| Reflektor tokeni, opis i upotreba | [design/reflektor/api/tokens.md](design/reflektor/api/tokens.md) |
+| Reflektor komponente: CSS | [design/reflektor/components/bundle.css](design/reflektor/components/bundle.css) |
+| Reflektor komponente: uputstvo i preview | `design/reflektor/components/<Naziv>/README.md`, `preview.html` (Button, ListItem, MatchCard, SideNav, StatusBadge, TextField; Cover samo preview) |
+| Reflektor komponente: specifikacije | `design/reflektor/api/components/<Naziv>.md` |
+| Reflektor manifest | [design/reflektor/manifest.json](design/reflektor/manifest.json) |
+| HTML wireframe-ovi svih ekrana | Nisu u repou. Nalaze se van njega: `~/Downloads/Balon liga – wireframe-ovi.html` (jedan fajl, ~7 MB). Pitaj korisnika gde ih treba commit-ovati pre nego što ih referenciraš. |
+
+## Pravila za rad
+
+Detaljna pravila su u `.cursor/rules/`: `product.mdc`, `design-system.mdc`, `architecture.mdc`, `workflow.mdc`.
+
+- Za zadatak koji dira ekran ili tok, prvo pročitaj relevantan deo UX mape i briefa.
+- Dokumenta i `design/reflektor/` su izvor istine; ne menjaj ih bez izričitog zahteva.
+- UI tekst je na srpskom (latinica), kapitenima „ti“, menadžeru „vi“, bez oblika po rodu.

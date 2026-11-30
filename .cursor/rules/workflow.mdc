@@ -1,0 +1,13 @@
+---
+description: "Tok rada: grane, commit-ovi, provere pre izveštaja, zaštićeni fajlovi"
+alwaysApply: true
+---
+
+# Tok rada
+
+- Radi na zasebnoj grani, nikad direktno na `master`. Ne pushuj dok korisnik ne zatraži.
+- Mali commit-ovi, jedna logička promena po commit-u, jasna poruka.
+- Pre izveštaja da je zadatak gotov pokreni `pnpm lint`, `pnpm typecheck` i `pnpm test` i prijavi rezultat; ako skripta još ne postoji, reci to umesto da je preskočiš.
+- Koristi samo pnpm (ne npm/yarn).
+- Ne menjaj izvorna dokumenta (`docs/`) ni Reflektor (`design/reflektor/`) osim ako korisnik to izričito traži. Ako se dokumenta međusobno kose ili nešto fali, prijavi, ne popravljaj u tišini.
+- Ne ubacuj tajne (Supabase ključeve) u repo; koristi env promenljive.

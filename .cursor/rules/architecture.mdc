@@ -1,0 +1,22 @@
+---
+description: "Slojevita arhitektura, SOLID/DRY/KISS i pravila za TypeScript i testove"
+alwaysApply: true
+---
+
+# Arhitektura
+
+Slojevi i smer zavisnosti (spoljni zavisi od unutrašnjeg, nikad obrnuto):
+1. **UI** (Next.js stranice, React komponente): samo prikaz i prikupljanje unosa.
+2. **Aplikacioni slučajevi** (use cases): orkestracija jednog korisničkog cilja (npr. otvori kolo, potvrdi meč, otkaži meč).
+3. **Domen**: čisti TypeScript bez React-a, Next-a i Supabase-a (liga, ekipa, meč, slot, pravila rasporeda, rokovi, depozit).
+4. **Pristup podacima**: iza interfejsa repozitorijuma definisanih uz domen/use case; Supabase implementacija je jedini kod koji zna za Supabase.
+
+Pravila:
+- Nema poslovne logike u komponentama; komponenta poziva use case i prikazuje rezultat.
+- UI nikad ne poziva Supabase direktno. Use case dobija repozitorijume kroz parametre (dependency inversion).
+- Slanje poruka ide kroz interfejs kanala (događaj, neutralna poruka, adapter). Domen ne sadrži nazive kanala.
+- Svaki podatak je vezan za balon (tenant); RLS politike moraju to nametnuti.
+- SOLID, DRY, KISS: jedna odgovornost po modulu, ne dupliraj pravila rasporeda, ne uvodi apstrakciju bez druge upotrebe.
+- Male, tipizirane komponente; props su eksplicitni tipovi.
+- `strict: true`; bez `any` i bez `as` kastovanja koje zaobilazi proveru; granice (forme, Supabase odgovori) validiraj i tipiziraj.
+- Vitest testovi za domen i use case logiku (pravila rasporeda, rokovi, kasno otkazivanje); repozitorijumi se u testovima zamenjuju in-memory implementacijom.
