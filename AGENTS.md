@@ -39,3 +39,12 @@ Detaljna pravila su u `.cursor/rules/`: `product.mdc`, `design-system.mdc`, `arc
 - Dokumenta, `design/reflektor/` i `design/wireframes/` su izvor istine; ne menjaj ih bez izričitog zahteva. Fajlovi `design/reflektor/api/**` i `manifest.json` su generisani iz dizajn alata.
 - UI tekst je na srpskom (latinica): svima „vi“ (menadžer, kapiteni, slobodni igrači); oblici po rodu su dozvoljeni.
 - Kanal je u pilotu samo Viber i UI tekstovi ga tako navode; jezgro ipak ide kroz apstrakciju kanala da bi se kasnije dodali drugi.
+
+## Autonomni rad
+
+Korisnik je unapred odgovorio na sva pitanja: „ispoštuj najbolju praksu i sam donesi odluku“.
+
+- Ne zaustavljaj se da pitaš za tehničke ili UX odluke; izaberi rešenje koje je najbolja praksa i u skladu sa dokumentima, pa nastavi.
+- Svaku netrivijalnu odluku upiši u [docs/decisions.md](docs/decisions.md): šta, zašto, odbačene alternative.
+- Pitaj samo kada odluka košta novac, briše podatke, menja `master` ili izvorna dokumenta, ili traži tajnu koja ne postoji.
+- Zadatak je gotov tek kada `pnpm lint`, `pnpm typecheck` i `pnpm test` prolaze.
