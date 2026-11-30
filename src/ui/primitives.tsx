@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, Info } from "lucide-react";
+import { ChevronLeft, Info, type LucideIcon } from "lucide-react";
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -97,23 +97,41 @@ export function ListItem({
 
 type FieldProps = { label: string; help?: ReactNode; error?: string | null; id?: string };
 
-function fieldClass(error?: string | null) {
-  return error ? "rf-field rf-field--error" : "rf-field";
-}
-
-function helpText(id: string, help?: ReactNode, error?: string | null) {
-  if (error) {
-    return (
-      <span id={`${id}-help`} className="rf-field__help">
-        {error}
-      </span>
-    );
-  }
-  return help ? (
-    <span id={`${id}-help`} className="rf-field__help">
-      {help}
-    </span>
-  ) : null;
+/**
+ * Reflektor field: visible label, the control, then help or the error below it. The control
+ * gets the id, the error state and the description through `control`.
+ */
+function Field({
+  label,
+  help,
+  error,
+  id,
+  children,
+}: Omit<FieldProps, "id"> & {
+  id: string;
+  children: (control: {
+    id: string;
+    "aria-invalid"?: true;
+    "aria-describedby"?: string;
+  }) => ReactNode;
+}) {
+  const message = error || help;
+  const helpId = `${id}-help`;
+  return (
+    <label className={error ? "rf-field rf-field--error" : "rf-field"} htmlFor={id}>
+      {label}
+      {children({
+        id,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": message ? helpId : undefined,
+      })}
+      {message && (
+        <span id={helpId} className="rf-field__help">
+          {message}
+        </span>
+      )}
+    </label>
+  );
 }
 
 /** Reflektor TextField: visible label, help below, error state. */
@@ -125,19 +143,10 @@ export function TextField({
   name,
   ...input
 }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
-  const fieldId = id ?? `field-${name}`;
   return (
-    <label className={fieldClass(error)} htmlFor={fieldId}>
-      {label}
-      <input
-        id={fieldId}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={help || error ? `${fieldId}-help` : undefined}
-        {...input}
-      />
-      {helpText(fieldId, help, error)}
-    </label>
+    <Field label={label} help={help} error={error} id={id ?? `field-${name}`}>
+      {(control) => <input {...control} name={name} {...input} />}
+    </Field>
   );
 }
 
@@ -150,20 +159,14 @@ export function SelectField({
   children,
   ...select
 }: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const fieldId = id ?? `field-${name}`;
   return (
-    <label className={fieldClass(error)} htmlFor={fieldId}>
-      {label}
-      <select
-        id={fieldId}
-        name={name}
-        aria-describedby={help || error ? `${fieldId}-help` : undefined}
-        {...select}
-      >
-        {children}
-      </select>
-      {helpText(fieldId, help, error)}
-    </label>
+    <Field label={label} help={help} error={error} id={id ?? `field-${name}`}>
+      {(control) => (
+        <select {...control} name={name} {...select}>
+          {children}
+        </select>
+      )}
+    </Field>
   );
 }
 
@@ -175,27 +178,27 @@ export function TextAreaField({
   name,
   ...area
 }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const fieldId = id ?? `field-${name}`;
   return (
-    <label className={fieldClass(error)} htmlFor={fieldId}>
-      {label}
-      <textarea
-        id={fieldId}
-        name={name}
-        aria-describedby={help || error ? `${fieldId}-help` : undefined}
-        {...area}
-      />
-      {helpText(fieldId, help, error)}
-    </label>
+    <Field label={label} help={help} error={error} id={id ?? `field-${name}`}>
+      {(control) => <textarea {...control} name={name} {...area} />}
+    </Field>
   );
 }
 
-export function Note({ children }: { children: ReactNode }) {
+export function Note({ children, icon: Icon = Info }: { children: ReactNode; icon?: LucideIcon }) {
   return (
     <p className="lu-note">
-      <Info size={18} aria-hidden />
+      <Icon size={18} aria-hidden />
       <span>{children}</span>
     </p>
+  );
+}
+
+export function Skeleton() {
+  return (
+    <div className="lu-skeleton" role="status">
+      <span className="lu-sr-only">Učitavanje…</span>
+    </div>
   );
 }
 
@@ -208,7 +211,7 @@ export function BackLink({ href }: { href: string }) {
   );
 }
 
-export function initials(name: string): string {
+function initials(name: string): string {
   return name
     .split(/\s+/)
     .filter(Boolean)

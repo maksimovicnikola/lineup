@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Database } from "@/infrastructure/supabase/database.types";
-import type { LineupClient } from "@/infrastructure/supabase/repositories";
+import type { LineupClient } from "@/infrastructure/supabase/client";
 import { env } from "./env";
 
 /** Client acting as the signed-in manager; RLS limits it to their venues. */

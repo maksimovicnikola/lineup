@@ -4,8 +4,13 @@ export type IsoDate = string;
 export type LocalTime = string;
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** Wall-clock date and time in the venue, e.g. a deadline shown in a message. */
+export type LocalDateTime = { date: IsoDate; time: LocalTime };
 
-export const VENUE_TIME_ZONE = "Europe/Belgrade";
+/** Monday to Sunday. */
+export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
+const VENUE_TIME_ZONE = "Europe/Belgrade";
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -80,6 +85,19 @@ export function dateOfWeekday(weekStart: IsoDate, weekday: Weekday): IsoDate {
   return addDays(mondayOf(weekStart), weekday - 1);
 }
 
+/** The first Monday from `date` on: `date` itself when it is a Monday. */
+export function upcomingMonday(date: IsoDate): IsoDate {
+  return isoWeekday(date) === 1 ? date : addDays(mondayOf(date), 7);
+}
+
+export function isWeekday(value: number): value is Weekday {
+  return Number.isInteger(value) && value >= 1 && value <= 7;
+}
+
+export function sortWeekdays(weekdays: readonly Weekday[]): Weekday[] {
+  return [...weekdays].sort((a, b) => a - b);
+}
+
 /** Minutes since midnight. */
 export function parseTime(time: LocalTime): number {
   const match = TIME_PATTERN.exec(time);
@@ -98,7 +116,7 @@ export function isValidTime(time: string): boolean {
   }
 }
 
-export function formatTime(minutes: number): LocalTime {
+function formatTime(minutes: number): LocalTime {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
@@ -138,7 +156,7 @@ export function zonedToInstant(date: IsoDate, time: LocalTime, timeZone = VENUE_
   return new Date(naiveUtc - zoneOffsetMinutes(new Date(firstGuess), timeZone) * 60000);
 }
 
-/** Today's date in the venue's zone. */
+/** The date of an instant in the venue's zone. */
 export function localDateOf(instant: Date, timeZone = VENUE_TIME_ZONE): IsoDate {
   return new Intl.DateTimeFormat("en-CA", { timeZone }).format(instant);
 }
@@ -151,16 +169,20 @@ export function weekdayShort(weekday: Weekday): string {
   return WEEKDAY_SHORT[weekday - 1] ?? "";
 }
 
+/** "8. dec" */
+export function formatDayMonthShort(date: IsoDate): string {
+  const { month, day } = parseDate(date);
+  return `${day}. ${MONTH_SHORT[month - 1]}`;
+}
+
 /** "Utorak, 8. dec" */
 export function formatDateLong(date: IsoDate): string {
-  const { month, day } = parseDate(date);
-  return `${weekdayName(isoWeekday(date))}, ${day}. ${MONTH_SHORT[month - 1]}`;
+  return `${weekdayName(isoWeekday(date))}, ${formatDayMonthShort(date)}`;
 }
 
 /** "uto 8. dec" */
 export function formatDateShort(date: IsoDate): string {
-  const { month, day } = parseDate(date);
-  return `${weekdayShort(isoWeekday(date))} ${day}. ${MONTH_SHORT[month - 1]}`;
+  return `${weekdayShort(isoWeekday(date))} ${formatDayMonthShort(date)}`;
 }
 
 /** "8. decembar" */
@@ -190,4 +212,19 @@ const WEEKDAY_ACCUSATIVE = [
 /** "u sredu" */
 export function onWeekday(weekday: Weekday): string {
   return `u ${WEEKDAY_ACCUSATIVE[weekday - 1]}`;
+}
+
+const WEEKDAY_GENITIVE = [
+  "ponedeljka",
+  "utorka",
+  "srede",
+  "četvrtka",
+  "petka",
+  "subote",
+  "nedelje",
+];
+
+/** "srede", as in "do srede" */
+export function weekdayGenitive(weekday: Weekday): string {
+  return WEEKDAY_GENITIVE[weekday - 1] ?? "";
 }

@@ -1,24 +1,21 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { listPlayers } from "@/application/players";
-import { weekdayShort } from "@/domain/time/calendar";
-import { requireManager } from "@/server/deps";
+import { POSITION_LABEL, POSITIONS } from "@/domain/players/free-player";
+import { requireManager } from "@/server/auth";
 import { ActionButton } from "@/ui/ActionButton";
+import { buttonClass } from "@/ui/Button";
 import { ChannelButton } from "@/ui/ChannelButton";
 import { CopyButton } from "@/ui/CopyButton";
 import { FormDialog } from "@/ui/FormDialog";
 import { PageHeader, SelectField, TextField } from "@/ui/primitives";
-import { addPlayerAction, hideCommentAction } from "../actions";
+import { WeekdayChips } from "@/ui/WeekdayChips";
+import { addPlayerAction, hideCommentAction } from "../_actions/players";
 
 export const metadata: Metadata = { title: "Slobodni igrači · LineUp" };
 
-async function Players() {
+export default async function PlayersPage() {
   const { deps, venueId } = await requireManager();
-  const [players, venue] = await Promise.all([
-    listPlayers(deps, venueId),
-    deps.repos.venues.get(venueId),
-  ]);
-  const weekdays = venue?.settings.weekdays ?? [];
+  const players = await listPlayers(deps, venueId);
 
   return (
     <>
@@ -40,21 +37,16 @@ async function Players() {
               required
             />
             <TextField label="Telefon" name="phone" type="tel" inputMode="tel" required />
-            <SelectField label="Pozicija" name="position" defaultValue="goalkeeper">
-              <option value="goalkeeper">Golman</option>
-              <option value="field">Igrač u polju</option>
-              <option value="both">Golman i polje</option>
+            <SelectField label="Pozicija" name="position" defaultValue={POSITIONS[0]}>
+              {POSITIONS.map((position) => (
+                <option key={position} value={position}>
+                  {POSITION_LABEL[position]}
+                </option>
+              ))}
             </SelectField>
             <fieldset className="lu-fieldset">
               <legend>Može da igra</legend>
-              <div className="lu-chips lu-chips--wrap">
-                {weekdays.map((day) => (
-                  <label key={day} className="lu-chip">
-                    <input type="checkbox" name="weekday" value={day} defaultChecked />
-                    {weekdayShort(day)}
-                  </label>
-                ))}
-              </div>
+              <WeekdayChips days={players.venueWeekdays} checked={players.venueWeekdays} compact />
             </fieldset>
             <label className="lu-check">
               <input type="checkbox" name="consent" required />
@@ -70,7 +62,7 @@ async function Players() {
           </p>
         ) : (
           <div className="lu-table-wrap">
-            <table className="lu-table">
+            <table className="lu-table lu-table--stack">
               <thead>
                 <tr>
                   <th scope="col">Igrač</th>
@@ -90,10 +82,14 @@ async function Players() {
                       {player.name}
                       <div className="lu-muted">{player.phone}</div>
                     </td>
-                    <td className="lu-nowrap">{player.positionLabel}</td>
-                    <td>{player.daysLabel}</td>
-                    <td className="lu-strong lu-nowrap">{player.ratingLabel}</td>
-                    <td className="lu-muted">
+                    <td className="lu-nowrap" data-label="Pozicija">
+                      {player.positionLabel}
+                    </td>
+                    <td data-label="Može">{player.daysLabel}</td>
+                    <td className="lu-strong lu-nowrap" data-label="Ocena">
+                      {player.ratingLabel}
+                    </td>
+                    <td className="lu-muted" data-label="Poslednji komentar">
                       {player.lastComment
                         ? `„${player.lastComment.comment}“ – kapiten ekipe ${player.lastComment.teamName}`
                         : "Još bez komentara"}
@@ -109,6 +105,7 @@ async function Players() {
                           <ActionButton
                             action={hideCommentAction.bind(null, player.lastComment.id)}
                             confirm="Sakriti komentar? Ocena ostaje u proseku."
+                            variant="item-secondary"
                           >
                             Sakrij komentar
                           </ActionButton>
@@ -139,20 +136,12 @@ async function Players() {
           </p>
           <div className="lu-actions">
             <CopyButton value={players.signupLink} label="Kopiraj link" />
-            <a className="rf-btn rf-btn--secondary" href="/igraci/qr" download>
+            <a className={buttonClass({ variant: "item-secondary" })} href="/igraci/qr" download>
               Preuzmi QR
             </a>
           </div>
         </aside>
       </div>
     </>
-  );
-}
-
-export default function PlayersPage() {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje igrača" />}>
-      <Players />
-    </Suspense>
   );
 }

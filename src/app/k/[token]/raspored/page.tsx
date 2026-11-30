@@ -1,12 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
 import { teamSchedule, type ScheduleEntry } from "@/application/captain";
-import { formatDateShort, localDateOf } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
+import { withLink } from "@/app/_shared/link";
+import { formatDateShort, formatDayMonthShort } from "@/domain/time/calendar";
 import { StatusDot } from "@/ui/MatchCard";
 import { BackLink } from "@/ui/primitives";
-import { Loading, withLink } from "@/app/_shared/link";
 
 const STATUS: Partial<Record<ScheduleEntry["match"]["status"], string>> = {
   confirmed: "Meč je potvrđen",
@@ -49,10 +47,9 @@ function Fixture({ entry, next, token }: { entry: ScheduleEntry; next?: boolean;
   );
 }
 
-async function Schedule({ params }: { params: PageProps<"/k/[token]/raspored">["params"] }) {
+export default async function SchedulePage({ params }: PageProps<"/k/[token]/raspored">) {
   const { token } = await params;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const { team, league, upcoming, played, nextRound } = await teamSchedule(deps, token);
     return (
       <>
@@ -71,9 +68,9 @@ async function Schedule({ params }: { params: PageProps<"/k/[token]/raspored">["
               <div className="lu-spread lu-muted">
                 <span>Kolo {nextRound.number}</span>
                 <span>
-                  {Date.parse(nextRound.publishedBy) <= Date.now()
-                    ? "raspored stiže uskoro"
-                    : `raspored stiže ${formatDateShort(localDateOf(new Date(nextRound.publishedBy))).replace(/^\S+ /, "")}`}
+                  {nextRound.expectedOn
+                    ? `raspored stiže ${formatDayMonthShort(nextRound.expectedOn)}`
+                    : "raspored stiže uskoro"}
                 </span>
               </div>
             </li>
@@ -92,12 +89,4 @@ async function Schedule({ params }: { params: PageProps<"/k/[token]/raspored">["
       </>
     );
   });
-}
-
-export default function SchedulePage(props: PageProps<"/k/[token]/raspored">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Schedule params={props.params} />
-    </Suspense>
-  );
 }

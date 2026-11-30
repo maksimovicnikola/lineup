@@ -1,32 +1,24 @@
 import { CalendarDays, ListOrdered, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
 import { captainHome, type CaptainMatchView } from "@/application/captain";
+import { slotLabel, withLink } from "@/app/_shared/link";
 import { formatDateLong } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
 import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
 import { MatchCard, StatusDot } from "@/ui/MatchCard";
 import { Logo } from "@/ui/primitives";
 import { confirmAction, noneFitsAction } from "./actions";
-import { Loading, slotLabel, withLink } from "@/app/_shared/link";
 
 function statusLine(match: CaptainMatchView): { text: string; muted: boolean } {
   const opponent = `Ekipa ${match.opponentName}`;
+  const proposed = match.proposedSlot ? slotLabel(match.proposedSlot, match.proposedCourtName) : "";
   switch (match.status) {
     case "confirmed":
       return { text: "Meč je potvrđen", muted: false };
     case "reschedule_proposed":
-      if (match.proposedByMe) {
-        return {
-          text: `Predložili ste novi termin: ${match.proposedSlot ? slotLabel(match.proposedSlot, match.proposedCourtName) : ""}. Čeka se odgovor.`,
-          muted: true,
-        };
-      }
-      return {
-        text: `${opponent} predlaže novi termin: ${match.proposedSlot ? slotLabel(match.proposedSlot, match.proposedCourtName) : ""}`,
-        muted: true,
-      };
+      return match.proposedByMe
+        ? { text: `Predložili ste novi termin: ${proposed}. Čeka se odgovor.`, muted: true }
+        : { text: `${opponent} predlaže novi termin: ${proposed}`, muted: true };
     case "needs_decision":
       return { text: "Menadžer bira novi termin i javiće vam se.", muted: true };
     case "late_cancelled":
@@ -90,10 +82,35 @@ function Actions({ token, match }: { token: string; match: CaptainMatchView }) {
   return null;
 }
 
-async function Home({ params }: { params: PageProps<"/k/[token]">["params"] }) {
+function NextMatch({ token, match }: { token: string; match: CaptainMatchView }) {
+  const line = statusLine(match);
+  const awaitsAnswer =
+    !match.confirmed && (match.status === "pending" || match.status === "reschedule_proposed");
+  return (
+    <>
+      <MatchCard
+        label={`Kolo ${match.roundNumber} · sledeći meč`}
+        teams={
+          match.side === "home"
+            ? `${match.teamName} – ${match.opponentName}`
+            : `${match.opponentName} – ${match.teamName}`
+        }
+        day={match.slot ? formatDateLong(match.slot.date) : "Termin se bira"}
+        time={match.slot?.time ?? "—"}
+        court={match.courtName}
+        status={<StatusDot muted={line.muted}>{line.text}</StatusDot>}
+        deadline={awaitsAnswer ? `Potvrdite do ${match.deadline}` : undefined}
+      />
+      <div className="lu-stack">
+        <Actions token={token} match={match} />
+      </div>
+    </>
+  );
+}
+
+export default async function CaptainHomePage({ params }: PageProps<"/k/[token]">) {
   const { token } = await params;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const { team, league, venue, next } = await captainHome(deps, token);
     const base = `/k/${token}`;
     return (
@@ -105,32 +122,7 @@ async function Home({ params }: { params: PageProps<"/k/[token]">["params"] }) {
           </span>
         </div>
         {next ? (
-          <>
-            <MatchCard
-              label={`Kolo ${next.roundNumber} · sledeći meč`}
-              teams={
-                next.side === "home"
-                  ? `${next.teamName} – ${next.opponentName}`
-                  : `${next.opponentName} – ${next.teamName}`
-              }
-              day={next.slot ? formatDateLong(next.slot.date) : "Termin se bira"}
-              time={next.slot?.time ?? "—"}
-              court={next.courtName}
-              status={(() => {
-                const line = statusLine(next);
-                return <StatusDot muted={line.muted}>{line.text}</StatusDot>;
-              })()}
-              deadline={
-                !next.confirmed &&
-                (next.status === "pending" || next.status === "reschedule_proposed")
-                  ? `Potvrdite do ${next.deadline}`
-                  : undefined
-              }
-            />
-            <div className="lu-stack">
-              <Actions token={token} match={next} />
-            </div>
-          </>
+          <NextMatch token={token} match={next} />
         ) : (
           <div className="lu-card">
             <h1 className="lu-display">Nema zakazanog meča</h1>
@@ -162,12 +154,4 @@ async function Home({ params }: { params: PageProps<"/k/[token]">["params"] }) {
       </>
     );
   });
-}
-
-export default function CaptainHomePage(props: PageProps<"/k/[token]">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Home params={props.params} />
-    </Suspense>
-  );
 }

@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
+import { PERSONAL_LINK_METADATA } from "@/app/_shared/link";
+import { PhoneScreen } from "@/ui/PhoneScreen";
 
-export const metadata: Metadata = {
-  title: "Slobodan igrač · LineUp",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export const metadata: Metadata = { title: "Slobodan igrač · LineUp", ...PERSONAL_LINK_METADATA };
 
 export default function PlayerLayout({ children }: LayoutProps<"/i/[token]">) {
-  return (
-    <main className="lu-phone" data-theme="dark">
-      <div className="lu-phone__inner">{children}</div>
-    </main>
-  );
+  return <PhoneScreen>{children}</PhoneScreen>;
 }

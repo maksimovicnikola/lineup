@@ -40,7 +40,8 @@ export type MatchEvent =
   | { type: "new_slot_proposed"; matchId: string; side: Side; slot: SlotRef }
   | { type: "manager_decision_needed"; matchId: string; side: Side }
   | { type: "late_cancellation"; matchId: string; side: Side }
-  | { type: "match_rescheduled"; matchId: string; slot: SlotRef };
+  | { type: "match_rescheduled"; matchId: string; slot: SlotRef }
+  | { type: "match_postponed"; matchId: string };
 
 export type MatchChange = { match: Match; events: MatchEvent[] };
 
@@ -53,17 +54,42 @@ export class MatchRuleError extends Error {
   }
 }
 
-export function sideOf(match: Pick<Match, "homeTeamId" | "awayTeamId">, teamId: string): Side {
+const HOLDS_SLOT: readonly MatchStatus[] = [
+  "draft",
+  "pending",
+  "confirmed",
+  "reschedule_proposed",
+  "needs_decision",
+];
+
+/** The match keeps its slot, so no other match may take it. */
+export function holdsSlot(status: MatchStatus): boolean {
+  return HOLDS_SLOT.includes(status);
+}
+
+/** The pair has met (or one team forfeited), so they are not paired again in this leg. */
+export function countsAsPlayed(status: MatchStatus): boolean {
+  return holdsSlot(status) || status === "late_cancelled";
+}
+
+type Teams = Pick<Match, "homeTeamId" | "awayTeamId">;
+
+export function sideOf(match: Teams, teamId: string): Side {
   if (match.homeTeamId === teamId) return "home";
   if (match.awayTeamId === teamId) return "away";
   throw new MatchRuleError("Ekipa ne igra ovaj meč.");
 }
 
-export function opponentId(
-  match: Pick<Match, "homeTeamId" | "awayTeamId">,
-  teamId: string,
-): string {
-  return sideOf(match, teamId) === "home" ? match.awayTeamId : match.homeTeamId;
+export function otherSide(side: Side): Side {
+  return side === "home" ? "away" : "home";
+}
+
+export function teamOn(match: Teams, side: Side): string {
+  return side === "home" ? match.homeTeamId : match.awayTeamId;
+}
+
+export function opponentId(match: Teams, teamId: string): string {
+  return teamOn(match, otherSide(sideOf(match, teamId)));
 }
 
 export function isConfirmedBy(match: Match, side: Side): boolean {
@@ -72,6 +98,10 @@ export function isConfirmedBy(match: Match, side: Side): boolean {
 
 export function matchStart(slot: SlotRef): Date {
   return zonedToInstant(slot.date, slot.time);
+}
+
+export function matchEnd(slot: SlotRef, matchMinutes: number): Date {
+  return new Date(matchStart(slot).getTime() + matchMinutes * 60_000);
 }
 
 export function cancellationPolicy(match: Match, now: Date, freeHours: number): CancellationPolicy {
@@ -180,7 +210,13 @@ export function rescheduleByManager(match: Match, slot: SlotRef): MatchChange {
 }
 
 export function postpone(match: Match): MatchChange {
-  return { match: { ...match, status: "postponed", slot: null }, events: [] };
+  if (match.status === "confirmed" || match.status === "late_cancelled") {
+    throw new MatchRuleError("Potvrđen ili otkazan meč se ne prebacuje.");
+  }
+  return {
+    match: { ...match, status: "postponed", slot: null },
+    events: [{ type: "match_postponed", matchId: match.id }],
+  };
 }
 
 /** Termini za "Ne možemo": slobodni, u budućnosti, i obe ekipe su prijavile dostupnost. */

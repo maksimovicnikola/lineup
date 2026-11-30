@@ -1,6 +1,7 @@
 import type { Match, MatchEvent, Side } from "@/domain/matches/match";
 import type { NeutralMessage } from "@/domain/messaging/messages";
 import type { FreePlayer, SignupValue } from "@/domain/players/free-player";
+import type { Legs } from "@/domain/scheduling/season";
 import type { AvailabilityKey } from "@/domain/scheduling/slots";
 import type { NewTeam } from "@/domain/teams/team-import";
 import type { IsoDate } from "@/domain/time/calendar";
@@ -23,7 +24,7 @@ export type League = {
   id: string;
   venueId: string;
   name: string;
-  legs: 1 | 2;
+  legs: Legs;
   /** Ponedeljak nedelje u kojoj se igra kolo 1. */
   startDate: IsoDate;
   createdAt: string;
@@ -78,6 +79,10 @@ export type RatingRecord = {
 };
 
 export type Actor = "manager" | Side | "system";
+
+/** Steps the manager takes outside the match rules; they still belong in the match history. */
+export type ManagerEvent =
+  { type: "proposal_forwarded"; matchId: string } | { type: "deposit_used"; matchId: string };
 
 export type MatchEventRecord = {
   id: string;
@@ -204,14 +209,10 @@ export interface RatingRepository {
 export interface MatchEventRepository {
   append(
     venueId: string,
-    entries: readonly {
-      matchId: string;
-      actor: Actor;
-      event: MatchEvent | { type: string; matchId: string };
-      channel: string;
-    }[],
+    entries: readonly { actor: Actor; event: MatchEvent | ManagerEvent; channel: string }[],
   ): Promise<void>;
-  list(venueId: string, matchId: string): Promise<MatchEventRecord[]>;
+  /** History of the given matches, oldest first. */
+  list(venueId: string, matchIds: readonly string[]): Promise<MatchEventRecord[]>;
 }
 
 export interface MessageLogRepository {
@@ -219,7 +220,6 @@ export interface MessageLogRepository {
     venueId: string,
     entry: Omit<MessageLogEntry, "id" | "venueId" | "createdAt" | "status">,
   ): Promise<void>;
-  list(venueId: string): Promise<MessageLogEntry[]>;
 }
 
 export type Repositories = {

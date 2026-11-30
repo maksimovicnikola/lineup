@@ -1,28 +1,29 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { freePlayersFor } from "@/application/captain";
-import { formatAverage, type WantedPosition } from "@/domain/players/free-player";
+import { withLink } from "@/app/_shared/link";
+import { searchParam } from "@/app/_shared/params";
+import { formatAverage, POSITION_LABEL, type WantedPosition } from "@/domain/players/free-player";
 import { count, NOUN } from "@/domain/text/plural";
 import { formatDateLong, onWeekday, isoWeekday } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
 import { ChannelButton } from "@/ui/ChannelButton";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { Avatar, BackLink, SelectField } from "@/ui/primitives";
 import { markFoundAction } from "../../../actions";
-import { Loading, withLink } from "@/app/_shared/link";
 
-type Props = PageProps<"/k/[token]/mec/[id]/igrac">;
-
-const POSITIONS: { value: WantedPosition; param: string; label: string }[] = [
-  { value: "goalkeeper", param: "golman", label: "Golman" },
-  { value: "field", param: "polje", label: "Igrač u polju" },
+/** The position a captain can ask for, with its value in the address. */
+const WANTED: { value: WantedPosition; param: string }[] = [
+  { value: "goalkeeper", param: "golman" },
+  { value: "field", param: "polje" },
 ];
 
-async function FreePlayers({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+export default async function FreePlayersPage({
+  params,
+  searchParams,
+}: PageProps<"/k/[token]/mec/[id]/igrac">) {
   const [{ token, id }, query] = await Promise.all([params, searchParams]);
-  const position = POSITIONS.find((item) => item.param === query.pozicija) ?? POSITIONS[0]!;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  const wanted = searchParam(query, "pozicija");
+  const position = WANTED.find((item) => item.param === wanted) ?? WANTED[0]!;
+  return withLink(async (deps) => {
     const { match, players } = await freePlayersFor(deps, token, id, position.value);
     const when = match.slot
       ? `${onWeekday(isoWeekday(match.slot.date))}, ${formatDateLong(match.slot.date).split(", ")[1]} u ${match.slot.time}`
@@ -33,14 +34,14 @@ async function FreePlayers({ params, searchParams }: Pick<Props, "params" | "sea
         <h1 className="lu-display">Fali vam igrač</h1>
         <p className="lu-muted">Slobodni igrači koji mogu {when}.</p>
         <nav className="lu-segment" aria-label="Pozicija">
-          {POSITIONS.map((item) => (
+          {WANTED.map((item) => (
             <Link
               key={item.param}
               href={`?pozicija=${item.param}`}
               aria-current={item.param === position.param ? "page" : undefined}
               replace
             >
-              {item.label}
+              {POSITION_LABEL[item.value]}
             </Link>
           ))}
         </nav>
@@ -58,7 +59,7 @@ async function FreePlayers({ params, searchParams }: Pick<Props, "params" | "sea
                     <span>
                       <strong>{player.name}</strong>
                       <span className="lu-muted lu-block">
-                        {position.label} · {count(player.count, NOUN.rating)}
+                        {POSITION_LABEL[position.value]} · {count(player.count, NOUN.rating)}
                       </span>
                     </span>
                   </span>
@@ -101,12 +102,4 @@ async function FreePlayers({ params, searchParams }: Pick<Props, "params" | "sea
       </>
     );
   });
-}
-
-export default function FreePlayersPage(props: Props) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <FreePlayers params={props.params} searchParams={props.searchParams} />
-    </Suspense>
-  );
 }

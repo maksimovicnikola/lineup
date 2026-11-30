@@ -1,9 +1,8 @@
+import type { Legs } from "./season";
+
 export type Pair<TeamId extends string = string> = { home: TeamId; away: TeamId };
 
-export type RoundRobinOptions = {
-  /** 1 = jedan krug, 2 = dva kruga (revanš sa zamenjenim domaćinom). */
-  legs?: 1 | 2;
-};
+export type RoundRobinOptions = { legs?: Legs };
 
 const BYE = Symbol("bye");
 

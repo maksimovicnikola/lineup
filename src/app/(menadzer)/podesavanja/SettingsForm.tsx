@@ -1,16 +1,14 @@
 "use client";
 
-import { useFormAction } from "@/ui/use-form-action";
 import { useState, type ReactNode } from "react";
 import { renderGroupMessage } from "@/domain/messaging/messages";
 import type { VenueSettings } from "@/domain/venue/venue-settings";
+import { INITIAL_FORM_STATE } from "@/ui/action-result";
 import { Button } from "@/ui/Button";
-import type { FormState } from "@/ui/FormDialog";
 import { FormError, PageHeader, TextAreaField, TextField } from "@/ui/primitives";
-import { saveSettingsAction } from "../actions";
-import { CourtFields, SlotFields, WeekdaySelect } from "../SettingsFields";
-
-const initial: FormState = { error: null };
+import { useFormAction } from "@/ui/use-form-action";
+import { saveSettingsAction } from "../_actions/venue";
+import { CourtFields, SlotFields, WeekdaySelect } from "../_components/SettingsFields";
 
 function Section({ title, help, children }: { title: string; help: string; children: ReactNode }) {
   return (
@@ -35,7 +33,7 @@ export function SettingsForm({
   settings: VenueSettings;
   channelLabel: string;
 }) {
-  const [state, onSubmit, pending] = useFormAction(saveSettingsAction, initial);
+  const [state, onSubmit, pending] = useFormAction(saveSettingsAction, INITIAL_FORM_STATE);
   const [template, setTemplate] = useState(settings.groupMessageTemplate);
   const preview = renderGroupMessage(template, {
     roundNumber: 5,

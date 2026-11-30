@@ -21,17 +21,7 @@
 .lu-section-title {
   font: var(--text-title);
 }
-.lu-overline {
-  font: var(--text-label);
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 .lu-muted {
-  color: var(--ink-muted);
-}
-.lu-caption {
-  font: var(--text-caption);
   color: var(--ink-muted);
 }
 .lu-right {
@@ -52,11 +42,6 @@
 .lu-error {
   font: var(--text-label);
   color: var(--danger);
-}
-.lu-link {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
 }
 
 /* Logo: text until a real mark exists. Lime on nav tile in light theme, on bg in dark. */
@@ -83,6 +68,21 @@
 }
 .lu-manager > .rf-nav {
   flex: none;
+}
+.lu-nav__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.lu-nav__toggle {
+  display: none;
+}
+.lu-nav__menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 .lu-nav__links {
   display: flex;
@@ -117,6 +117,7 @@
   flex-direction: column;
   gap: var(--space-6);
 }
+/* Narrow screens: a bar above the content; the menu opens below it, never sticky or 100vh. */
 @media (max-width: 60rem) {
   .lu-manager {
     flex-direction: column;
@@ -124,10 +125,39 @@
   .lu-manager > .rf-nav {
     width: 100%;
     min-height: 0;
+    padding: var(--space-2) var(--space-4);
   }
-  .lu-nav__links {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .lu-nav__bar .rf-nav__logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    padding: 0;
+  }
+  .lu-nav__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-min);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--nav-active);
+    color: var(--on-nav);
+    font: var(--text-label);
+    cursor: pointer;
+  }
+  .lu-nav__toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .lu-nav__menu:not([data-open]) {
+    display: none;
+  }
+  .lu-nav__menu {
+    padding: var(--space-3) 0 var(--space-2);
+  }
+  .lu-nav__footer {
+    padding: var(--space-4) var(--space-3) 0;
   }
   .lu-main {
     padding: var(--space-5);
@@ -228,7 +258,7 @@
 /* KPI tiles */
 .lu-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-3);
 }
 .lu-kpi {
@@ -282,8 +312,10 @@
   border-bottom-color: var(--ink);
 }
 
-/* Tables */
+/* Tables. The wrapper is the containing block, so hidden header text scrolls with the table. */
 .lu-table-wrap {
+  position: relative;
+  container-type: inline-size;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -308,12 +340,57 @@
   border-top: 1px solid var(--border);
   vertical-align: middle;
 }
-.lu-table .lu-nowrap {
+.lu-table .lu-nowrap,
+.lu-table .rf-item__action {
   white-space: nowrap;
 }
 .lu-table td.lu-right,
 .lu-table th.lu-right {
   text-align: right;
+}
+/*
+ * Each row becomes a card and every cell shows its column name from data-label. Measured on the
+ * wrapper, not the screen: beside an aside a desktop table has as little room as on a tablet.
+ */
+@container (max-width: 60rem) {
+  .lu-table--stack,
+  .lu-table--stack tbody,
+  .lu-table--stack tr,
+  .lu-table--stack td {
+    display: block;
+  }
+  .lu-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lu-table--stack tr {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+  .lu-table--stack tr:first-child {
+    border-top: 0;
+  }
+  .lu-table--stack td {
+    border: 0;
+    padding: var(--space-1) 0;
+  }
+  .lu-table--stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font: var(--text-caption);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+  .lu-table--stack td.lu-right {
+    text-align: left;
+  }
+  .lu-table--stack .lu-row--end {
+    justify-content: flex-start;
+  }
 }
 
 /* Small inline status (dot + text), for dense tables */
@@ -332,12 +409,25 @@
   outline: 1.5px solid var(--ink);
 }
 
-/* Round board: time × court grid */
+/* Round board: time × court grid. It scrolls sideways on its own; the time column stays. */
 .lu-board {
   display: grid;
   grid-template-columns: 4rem repeat(var(--courts), minmax(8rem, 1fr));
   gap: var(--space-2);
   align-items: stretch;
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+.lu-board > .lu-board__head:first-child,
+.lu-board__time {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+  /* Also covers the board's padding and the column gap, so cells scrolling underneath stay hidden. */
+  box-shadow:
+    calc(-1 * var(--space-1)) 0 0 var(--bg),
+    var(--space-2) 0 0 var(--bg);
 }
 .lu-board__group {
   display: contents;
@@ -352,6 +442,9 @@
 }
 .lu-board__day {
   grid-column: 1 / -1;
+  justify-self: start;
+  position: sticky;
+  left: 0;
   font: var(--text-title);
   font-family: var(--font-display);
   font-weight: 700;
@@ -854,6 +947,29 @@ button.lu-choice:focus-visible {
   color: var(--ink-muted);
   text-decoration: underline;
   cursor: pointer;
+}
+.lu-pager-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font: var(--text-label);
+}
+/* A finger needs the full touch target; on desktop the compact sizes stay. */
+.lu-item-action--secondary {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+}
+/* Reflektor sizes the row action as a button; a link needs a box for the same height. */
+a.rf-item__action {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+@media (pointer: coarse) {
+  .rf-item__action,
+  .lu-link-button {
+    min-height: var(--touch-min);
+  }
 }
 .lu-sr-only {
   position: absolute;

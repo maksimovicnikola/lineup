@@ -1,4 +1,5 @@
 import { normalizePhone, type PhoneNumber } from "./phone";
+import { nameKey } from "../text/name-key";
 
 export type ImportRow = { team: string; league: string; captain: string; phone: string };
 
@@ -19,15 +20,13 @@ export type ImportContext = {
 
 export type ImportValidation = { rows: ValidatedRow[]; okCount: number; errorCount: number };
 
-const normalizeName = (value: string) => value.trim().toLocaleLowerCase("sr-Latn");
-
 export function validateTeamImport(
   rows: readonly ImportRow[],
   context: ImportContext,
 ): ImportValidation {
-  const leagues = new Map(context.leagues.map((league) => [normalizeName(league.name), league]));
+  const leagues = new Map(context.leagues.map((league) => [nameKey(league.name), league]));
   const teamsInLeague = new Set(
-    context.existingTeams.map((team) => `${team.leagueId}|${normalizeName(team.name)}`),
+    context.existingTeams.map((team) => `${team.leagueId}|${nameKey(team.name)}`),
   );
   const phoneOwners = new Map<string, string>();
   for (const team of context.existingTeams) if (team.phone) phoneOwners.set(team.phone, team.name);
@@ -39,7 +38,7 @@ export function validateTeamImport(
     if (!name && !input.league.trim() && !captainName && !input.phone.trim()) return;
 
     const errors: string[] = [];
-    const league = leagues.get(normalizeName(input.league));
+    const league = leagues.get(nameKey(input.league));
     const phone = normalizePhone(input.phone);
 
     if (!name) errors.push("Nema naziva ekipe");
@@ -50,7 +49,7 @@ export function validateTeamImport(
     else if (!phone) errors.push("Neispravan telefon");
 
     if (league && name) {
-      const key = `${league.id}|${normalizeName(name)}`;
+      const key = `${league.id}|${nameKey(name)}`;
       if (teamsInLeague.has(key)) errors.push("Ekipa već postoji u ligi");
       else teamsInLeague.add(key);
     }

@@ -4,10 +4,15 @@ import {
   type Weekday,
   formatDateLong,
   formatDateShort,
+  formatDayMonthShort,
+  isWeekday,
   isoWeekday,
   mondayOf,
   parseTime,
+  sortWeekdays,
   timeRange,
+  upcomingMonday,
+  weekdayGenitive,
   zonedToInstant,
 } from "./calendar";
 
@@ -46,6 +51,26 @@ describe("calendar", () => {
   it("formats dates in Serbian", () => {
     expect(formatDateLong("2026-12-08")).toBe("Utorak, 8. dec");
     expect(formatDateShort("2026-12-08")).toBe("uto 8. dec");
+    expect(formatDayMonthShort("2026-12-08")).toBe("8. dec");
+  });
+
+  it("finds the Monday a new league can start on: today if it is Monday, else next week", () => {
+    expect(upcomingMonday("2026-11-30")).toBe("2026-11-30");
+    expect(upcomingMonday("2026-12-01")).toBe("2026-12-07");
+    expect(upcomingMonday("2026-12-06")).toBe("2026-12-07");
+  });
+});
+
+describe("weekdays", () => {
+  it("accepts only whole numbers from 1 to 7", () => {
+    expect([1, 7].every(isWeekday)).toBe(true);
+    expect([0, 8, 2.5, Number.NaN].some(isWeekday)).toBe(false);
+  });
+
+  it("sorts weekdays without changing the input", () => {
+    const days: Weekday[] = [4, 2, 3];
+    expect(sortWeekdays(days)).toEqual([2, 3, 4]);
+    expect(days).toEqual([4, 2, 3]);
   });
 });
 
@@ -60,5 +85,10 @@ describe("weekday phrases", () => {
       "u subotu",
       "u nedelju",
     ]);
+  });
+
+  it("says until which day, in the genitive", () => {
+    expect(weekdayGenitive(1)).toBe("ponedeljka");
+    expect(weekdayGenitive(6)).toBe("subote");
   });
 });

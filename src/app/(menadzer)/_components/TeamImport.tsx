@@ -4,10 +4,10 @@ import { useState, useTransition } from "react";
 import { count, NOUN } from "@/domain/text/plural";
 import { Button } from "@/ui/Button";
 import { FormError, StatusBadge } from "@/ui/primitives";
-import { importTeamsAction, previewImportAction, type ImportPreview } from "./actions";
+import { importTeamsAction, previewImportAction, type ImportPreview } from "../_actions/teams";
 
 /** Upload, check every row, then save the valid ones. Nothing is saved before the check. */
-export function TeamImport({ onDone }: { onDone?: (saved: number) => void }) {
+export function TeamImport() {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
@@ -104,7 +104,6 @@ export function TeamImport({ onDone }: { onDone?: (saved: number) => void }) {
                   }
                   setPreview(null);
                   setSaved(result.data);
-                  onDone?.(result.data);
                 })
               }
             >

@@ -1,16 +1,17 @@
 import { markPlayerFound, ratePlayer } from "./captain";
+import { playerLink } from "./links";
 import {
+  addPlayer,
   hideComment,
   leaveList,
   listPlayers,
-  playerLink,
   playerProfile,
   signupPlayer,
   signupPage,
+  signupTarget,
   updateMyDays,
 } from "./players";
-import { approveAndSend, getRoundBoard } from "./rounds";
-import { addCourts, addLeague } from "./testing/fixtures";
+import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
 const SIGNUP = {
@@ -67,8 +68,7 @@ describe("free players", () => {
     const ctx = createTestContext(new Date("2026-12-01T09:00:00Z"));
     await addCourts(ctx);
     const { league, teams } = await addLeague(ctx, { teams: 2, availability: () => ["2@19:00"] });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
-    await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+    await sendRound(ctx, league.id);
     const match = ctx.db.matches[0]!;
     const signup = await signupPlayer(ctx.deps, "balon-liman", SIGNUP);
     if (!signup.ok) throw new Error("signup failed");
@@ -103,6 +103,22 @@ describe("free players", () => {
 
     await hideComment(ctx.deps, ctx.venue.id, ctx.db.ratings[0]!.id);
     expect((await playerProfile(ctx.deps, token)).comments).toEqual([]);
+  });
+
+  it("lets the manager add a player who agreed in person", async () => {
+    const ctx = createTestContext();
+    const result = await addPlayer(ctx.deps, ctx.venue.id, { ...SIGNUP, position: "both" });
+    expect(result.ok).toBe(true);
+    const list = await listPlayers(ctx.deps, ctx.venue.id);
+    expect(list.rows[0]).toMatchObject({
+      name: "Marko Jovanović",
+      positionLabel: "Golman i polje",
+    });
+    expect(list.venueWeekdays).toEqual([2, 3, 4]);
+    expect(await signupTarget(ctx.deps, ctx.venue.id)).toEqual({
+      link: "https://lineup.test/prijava/balon-liman",
+      slug: "balon-liman",
+    });
   });
 
   it("lets a player change days and leave the list", async () => {

@@ -1,73 +1,45 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { listTeams } from "@/application/setup";
+import { listTeams } from "@/application/teams";
+import { searchParam } from "@/app/_shared/params";
 import { count, NOUN } from "@/domain/text/plural";
-import { requireManager } from "@/server/deps";
+import { requireManager } from "@/server/auth";
 import { Button } from "@/ui/Button";
 import { CopyButton, RegenerateLinkButton } from "@/ui/CopyButton";
 import { DialogButton } from "@/ui/Dialog";
-import { FormDialog } from "@/ui/FormDialog";
-import { PageHeader, SelectField, TextField } from "@/ui/primitives";
-import { addTeamAction, regenerateLinkAction } from "../actions";
-import { TeamImport } from "../TeamImport";
+import { PageHeader, SelectField, StatusBadge, TextField } from "@/ui/primitives";
+import { regenerateLinkAction } from "../_actions/teams";
+import { NewTeamDialog } from "../_components/NewTeamDialog";
+import { TeamImport } from "../_components/TeamImport";
 
 export const metadata: Metadata = { title: "Ekipe i kapiteni · LineUp" };
 
-function single(value: string | string[] | undefined) {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
+/** The league filter value for every league, as it appears in the address. */
+const ALL_LEAGUES = "sve";
 
-async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["searchParams"] }) {
-  const params = await searchParams;
+export default async function TeamsPage({ searchParams }: PageProps<"/ekipe">) {
+  const query = await searchParams;
   const { deps, venueId } = await requireManager();
-  const leagueParam = single(params.liga);
-  const leagueList = await deps.repos.leagues.list(venueId);
-  const filter = {
-    leagueId:
-      leagueParam === "sve"
-        ? undefined
-        : (leagueList.find((item) => item.id === leagueParam) ?? leagueList[0])?.id,
-    search: single(params.q),
-    availability: single(params.dostupnost) === "nije" ? ("missing" as const) : ("all" as const),
-  };
-  const { rows, leagues, total } = await listTeams(deps, venueId, filter);
-  const league = leagues.find((item) => item.id === filter.leagueId);
+  const league = searchParam(query, "liga");
+  const search = searchParam(query, "q") ?? "";
+  const availability = searchParam(query, "dostupnost") === "nije" ? "missing" : "all";
+  const { rows, leagues, leagueId, total } = await listTeams(deps, venueId, {
+    league: league === ALL_LEAGUES ? "all" : league,
+    search,
+    availability,
+  });
+  const leagueName = leagues.find((item) => item.id === leagueId)?.name;
 
   return (
     <>
       <PageHeader
-        eyebrow={`${league?.name ?? "Sve lige"} · ${count(total, NOUN.team)}`}
+        eyebrow={`${leagueName ?? "Sve lige"} · ${count(total, NOUN.team)}`}
         title="Ekipe i kapiteni"
         actions={
           <>
             <DialogButton label="Uvezi iz Excela" title="Uvoz ekipa iz Excela">
               <TeamImport />
             </DialogButton>
-            <FormDialog
-              label="Dodaj ekipu"
-              title="Nova ekipa"
-              submitLabel="Dodaj ekipu"
-              variant="strong"
-              action={addTeamAction}
-            >
-              <TextField label="Naziv ekipe" name="team" required />
-              <SelectField label="Liga" name="league" defaultValue={league?.name} required>
-                {leagues.map((item) => (
-                  <option key={item.id} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </SelectField>
-              <TextField label="Kapiten" name="captain" autoComplete="off" required />
-              <TextField
-                label="Telefon kapitena"
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                placeholder="064 123 4567"
-                required
-              />
-            </FormDialog>
+            <NewTeamDialog leagues={leagues} leagueName={leagueName} variant="strong" />
           </>
         }
       />
@@ -77,10 +49,10 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["sear
           name="q"
           type="search"
           placeholder="Ekipa ili kapiten"
-          defaultValue={filter.search}
+          defaultValue={search}
         />
-        <SelectField label="Liga" name="liga" defaultValue={filter.leagueId ?? "sve"}>
-          <option value="sve">Sve lige</option>
+        <SelectField label="Liga" name="liga" defaultValue={leagueId ?? ALL_LEAGUES}>
+          <option value={ALL_LEAGUES}>Sve lige</option>
           {leagues.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -90,7 +62,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["sear
         <SelectField
           label="Dostupnost"
           name="dostupnost"
-          defaultValue={filter.availability === "missing" ? "nije" : ""}
+          defaultValue={availability === "missing" ? "nije" : ""}
         >
           <option value="">Sve ekipe</option>
           <option value="nije">Nije uneta</option>
@@ -107,7 +79,7 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["sear
         </p>
       ) : (
         <div className="lu-table-wrap">
-          <table className="lu-table">
+          <table className="lu-table lu-table--stack">
             <thead>
               <tr>
                 <th scope="col">Ekipa</th>
@@ -123,19 +95,19 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["sear
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="lu-strong">{row.name}</td>
-                  <td>{row.leagueName}</td>
-                  <td>
+                  <td data-label="Liga">{row.leagueName}</td>
+                  <td data-label="Kapiten">
                     {row.captainName}
                     <div className="lu-muted">{row.phone}</div>
                   </td>
-                  <td>
+                  <td data-label="Dostupnost">
                     {row.availabilityEntered ? (
                       <span className="lu-dot">Uneta</span>
                     ) : (
-                      <span className="rf-badge rf-badge--wait">Nije uneta</span>
+                      <StatusBadge kind="wait">Nije uneta</StatusBadge>
                     )}
                   </td>
-                  <td className="lu-right">
+                  <td className="lu-right" data-label="Lični link kapitena">
                     <span className="lu-row lu-row--end">
                       <CopyButton value={row.link} label="Kopiraj link" />
                       <RegenerateLinkButton action={regenerateLinkAction.bind(null, row.id)} />
@@ -152,13 +124,5 @@ async function Teams({ searchParams }: { searchParams: PageProps<"/ekipe">["sear
         promeni kapitena.
       </p>
     </>
-  );
-}
-
-export default function TeamsPage(props: PageProps<"/ekipe">) {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje ekipa" />}>
-      <Teams searchParams={props.searchParams} />
-    </Suspense>
   );
 }

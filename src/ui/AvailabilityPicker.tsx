@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { availabilityKey } from "@/domain/scheduling/slots";
+import type { Weekday } from "@/domain/time/calendar";
 
-type Day = { weekday: number; label: string; times: string[] };
-
-const keyOf = (weekday: number, time: string) => `${weekday}@${time}`;
+type Day = { weekday: Weekday; label: string; times: string[] };
 
 /** Day × time toggles; the selection is posted as repeated "slot" fields. */
 export function AvailabilityPicker({ grid, selected }: { grid: Day[]; selected: string[] }) {
@@ -34,7 +34,7 @@ export function AvailabilityPicker({ grid, selected }: { grid: Day[]; selected: 
             style={{ "--chips": Math.min(day.times.length, 4) } as CSSProperties}
           >
             {day.times.map((time) => {
-              const key = keyOf(day.weekday, time);
+              const key = availabilityKey(day.weekday, time);
               return (
                 <button
                   key={key}
@@ -53,7 +53,7 @@ export function AvailabilityPicker({ grid, selected }: { grid: Day[]; selected: 
       ))}
       {grid.flatMap((day) =>
         day.times
-          .map((time) => keyOf(day.weekday, time))
+          .map((time) => availabilityKey(day.weekday, time))
           .filter((key) => chosen.has(key))
           .map((key) => <input key={key} type="hidden" name="slot" value={key} />),
       )}

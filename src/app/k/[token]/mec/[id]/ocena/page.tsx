@@ -1,20 +1,18 @@
 import { Clock } from "lucide-react";
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { ratingTarget } from "@/application/captain";
+import { withLink } from "@/app/_shared/link";
 import { POSITION_LABEL } from "@/domain/players/free-player";
 import { formatDayMonth } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
 import { PhoneForm } from "@/ui/PhoneForm";
-import { Avatar, BackLink, TextAreaField } from "@/ui/primitives";
+import { Avatar, BackLink, Note, TextAreaField } from "@/ui/primitives";
 import { rateAction } from "../../../actions";
-import { Loading, withLink } from "@/app/_shared/link";
 
-type Params = PageProps<"/k/[token]/mec/[id]/ocena">["params"];
+const SCORES = [1, 2, 3, 4, 5];
 
-async function Rate({ params }: { params: Params }) {
+export default async function RatePage({ params }: PageProps<"/k/[token]/mec/[id]/ocena">) {
   const { token, id } = await params;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const { match, player } = await ratingTarget(deps, token, id);
     return (
       <>
@@ -38,8 +36,8 @@ async function Rate({ params }: { params: Params }) {
         <PhoneForm action={rateAction.bind(null, token, id)} submitLabel="Pošalji ocenu">
           <fieldset className="lu-fieldset">
             <legend>Ocena</legend>
-            <div className="lu-chips" style={{ "--chips": 5 } as CSSProperties}>
-              {[1, 2, 3, 4, 5].map((score) => (
+            <div className="lu-chips" style={{ "--chips": SCORES.length } as CSSProperties}>
+              {SCORES.map((score) => (
                 <label key={score} className="lu-chip lu-chip--time lu-chip--radio">
                   <input
                     type="radio"
@@ -63,23 +61,12 @@ async function Rate({ params }: { params: Params }) {
             maxLength={500}
             placeholder="npr. Siguran na liniji, dolazi na vreme."
           />
-          <p className="lu-note">
-            <Clock size={18} aria-hidden />
-            <span>
-              {player.name} vidi ocenu i komentar, kao i menadžer i kapiteni ovog balona. Pišite
-              onako kako biste rekli uživo.
-            </span>
-          </p>
+          <Note icon={Clock}>
+            {player.name} vidi ocenu i komentar, kao i menadžer i kapiteni ovog balona. Pišite onako
+            kako biste rekli uživo.
+          </Note>
         </PhoneForm>
       </>
     );
   });
-}
-
-export default function RatePage(props: PageProps<"/k/[token]/mec/[id]/ocena">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Rate params={props.params} />
-    </Suspense>
-  );
 }

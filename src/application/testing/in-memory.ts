@@ -20,7 +20,7 @@ import type {
 } from "../ports";
 
 /** In-memory adapters for use case tests. Same contract as the Supabase repositories. */
-export class InMemoryDb {
+class InMemoryDb {
   venues: Venue[] = [];
   courts: Court[] = [];
   leagues: League[] = [];
@@ -53,27 +53,34 @@ function must<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-export function inMemoryRepositories(db: InMemoryDb): Repositories {
+/** Like a database, reads return copies, so code cannot rely on getting the same object back. */
+function copy<T>(value: T): T {
+  return structuredClone(value);
+}
+
+function inMemoryRepositories(db: InMemoryDb): Repositories {
   return {
     venues: {
       async get(venueId) {
-        return db.venues.find((venue) => venue.id === venueId) ?? null;
+        return copy(db.venues.find((venue) => venue.id === venueId) ?? null);
       },
       async bySlug(slug) {
-        return db.venues.find((venue) => venue.slug === slug) ?? null;
+        return copy(db.venues.find((venue) => venue.slug === slug) ?? null);
       },
       async update(venueId, patch) {
         const index = db.venues.findIndex((venue) => venue.id === venueId);
         const next = { ...must(db.venues[index], "Balon"), ...patch };
         db.venues[index] = next;
-        return next;
+        return copy(next);
       },
     },
     courts: {
       async list(venueId) {
-        return db.courts
-          .filter((court) => court.venueId === venueId)
-          .sort((a, b) => a.position - b.position);
+        return copy(
+          db.courts
+            .filter((court) => court.venueId === venueId)
+            .sort((a, b) => a.position - b.position),
+        );
       },
       async replace(venueId, names) {
         const existing = db.courts.filter((court) => court.venueId === venueId);
@@ -83,17 +90,19 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           return court ? { ...court, name } : { id: db.id("court"), venueId, name, position };
         });
         db.courts = [...db.courts.filter((court) => court.venueId !== venueId), ...kept];
-        return kept;
+        return copy(kept);
       },
     },
     leagues: {
       async list(venueId) {
-        return db.leagues
-          .filter((league) => league.venueId === venueId)
-          .sort((a, b) => a.name.localeCompare(b.name, "sr"));
+        return copy(
+          db.leagues
+            .filter((league) => league.venueId === venueId)
+            .sort((a, b) => a.name.localeCompare(b.name, "sr")),
+        );
       },
       async get(venueId, leagueId) {
-        return db.leagues.find((l) => l.venueId === venueId && l.id === leagueId) ?? null;
+        return copy(db.leagues.find((l) => l.venueId === venueId && l.id === leagueId) ?? null);
       },
       async create(venueId, league) {
         if (db.leagues.some((l) => l.venueId === venueId && l.name === league.name)) {
@@ -101,21 +110,25 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
         }
         const created = { ...league, id: db.id("league"), venueId, createdAt: db.timestamp() };
         db.leagues.push(created);
-        return created;
+        return copy(created);
       },
     },
     teams: {
       async list(venueId, filter) {
-        return db.teams.filter(
-          (team) =>
-            team.venueId === venueId && (!filter?.leagueId || team.leagueId === filter.leagueId),
+        return copy(
+          db.teams.filter(
+            (team) =>
+              team.venueId === venueId && (!filter?.leagueId || team.leagueId === filter.leagueId),
+          ),
         );
       },
       async get(venueId, teamId) {
-        return db.teams.find((team) => team.venueId === venueId && team.id === teamId) ?? null;
+        return copy(
+          db.teams.find((team) => team.venueId === venueId && team.id === teamId) ?? null,
+        );
       },
       async findById(teamId) {
-        return db.teams.find((team) => team.id === teamId) ?? null;
+        return copy(db.teams.find((team) => team.id === teamId) ?? null);
       },
       async createMany(venueId, teams) {
         const created = teams.map((team) => ({
@@ -131,89 +144,93 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           createdAt: db.timestamp(),
         }));
         db.teams.push(...created);
-        return created;
+        return copy(created);
       },
       async update(venueId, teamId, patch) {
         const index = db.teams.findIndex((t) => t.venueId === venueId && t.id === teamId);
         const next = { ...must(db.teams[index], "Ekipa"), ...patch };
         db.teams[index] = next;
-        return next;
+        return copy(next);
       },
     },
     rounds: {
       async list(venueId, filter) {
-        return db.rounds
-          .filter(
-            (round) =>
-              round.venueId === venueId &&
-              (!filter?.leagueId || round.leagueId === filter.leagueId),
-          )
-          .sort((a, b) => a.number - b.number);
+        return copy(
+          db.rounds
+            .filter(
+              (round) =>
+                round.venueId === venueId &&
+                (!filter?.leagueId || round.leagueId === filter.leagueId),
+            )
+            .sort((a, b) => a.number - b.number),
+        );
       },
       async get(venueId, roundId) {
-        return db.rounds.find((r) => r.venueId === venueId && r.id === roundId) ?? null;
+        return copy(db.rounds.find((r) => r.venueId === venueId && r.id === roundId) ?? null);
       },
       async byNumber(venueId, leagueId, number) {
-        return (
+        return copy(
           db.rounds.find(
             (r) => r.venueId === venueId && r.leagueId === leagueId && r.number === number,
-          ) ?? null
+          ) ?? null,
         );
       },
       async create(venueId, round) {
         const created = { ...round, id: db.id("round"), venueId, sentAt: null };
         db.rounds.push(created);
-        return created;
+        return copy(created);
       },
       async update(venueId, roundId, patch) {
         const index = db.rounds.findIndex((r) => r.venueId === venueId && r.id === roundId);
         const next = { ...must(db.rounds[index], "Kolo"), ...patch };
         db.rounds[index] = next;
-        return next;
+        return copy(next);
       },
     },
     matches: {
       async list(venueId, filter) {
-        return db.matches.filter(
-          (match) =>
-            match.venueId === venueId &&
-            (!filter.roundId || match.roundId === filter.roundId) &&
-            (!filter.leagueId || match.leagueId === filter.leagueId) &&
-            (!filter.teamId ||
-              match.homeTeamId === filter.teamId ||
-              match.awayTeamId === filter.teamId) &&
-            (!filter.from || (match.slot !== null && match.slot.date >= filter.from)) &&
-            (!filter.to || (match.slot !== null && match.slot.date <= filter.to)),
+        return copy(
+          db.matches.filter(
+            (match) =>
+              match.venueId === venueId &&
+              (!filter.roundId || match.roundId === filter.roundId) &&
+              (!filter.leagueId || match.leagueId === filter.leagueId) &&
+              (!filter.teamId ||
+                match.homeTeamId === filter.teamId ||
+                match.awayTeamId === filter.teamId) &&
+              (!filter.from || (match.slot !== null && match.slot.date >= filter.from)) &&
+              (!filter.to || (match.slot !== null && match.slot.date <= filter.to)),
+          ),
         );
       },
       async get(venueId, matchId) {
-        return db.matches.find((m) => m.venueId === venueId && m.id === matchId) ?? null;
+        return copy(db.matches.find((m) => m.venueId === venueId && m.id === matchId) ?? null);
       },
       async replaceForRound(venueId, roundId, matches) {
         db.matches = db.matches.filter((m) => !(m.venueId === venueId && m.roundId === roundId));
         const created = matches.map((match) => ({ ...match, id: db.id("match") }));
         db.matches.push(...created);
-        return created;
+        return copy(created);
       },
       async save(match) {
         const index = db.matches.findIndex((m) => m.id === match.id);
         must(db.matches[index], "Meč");
-        db.matches[index] = match;
-        return match;
+        db.matches[index] = copy(match);
+        return copy(match);
       },
     },
     players: {
       async list(venueId) {
-        return db.players.filter((player) => player.venueId === venueId);
+        return copy(db.players.filter((player) => player.venueId === venueId));
       },
       async get(venueId, playerId) {
-        return db.players.find((p) => p.venueId === venueId && p.id === playerId) ?? null;
+        return copy(db.players.find((p) => p.venueId === venueId && p.id === playerId) ?? null);
       },
       async findById(playerId) {
-        return db.players.find((player) => player.id === playerId) ?? null;
+        return copy(db.players.find((player) => player.id === playerId) ?? null);
       },
       async findByPhone(venueId, phone) {
-        return db.players.find((p) => p.venueId === venueId && p.phone === phone) ?? null;
+        return copy(db.players.find((p) => p.venueId === venueId && p.phone === phone) ?? null);
       },
       async create(venueId, player) {
         const created = {
@@ -225,22 +242,24 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           createdAt: db.timestamp(),
         };
         db.players.push(created);
-        return created;
+        return copy(created);
       },
       async update(venueId, playerId, patch) {
         const index = db.players.findIndex((p) => p.venueId === venueId && p.id === playerId);
         const next = { ...must(db.players[index], "Igrač"), ...patch };
         db.players[index] = next;
-        return next;
+        return copy(next);
       },
     },
     ratings: {
       async list(venueId, filter) {
-        return db.ratings.filter(
-          (rating) =>
-            rating.venueId === venueId &&
-            (!filter?.playerId || rating.playerId === filter.playerId) &&
-            (!filter?.teamId || rating.teamId === filter.teamId),
+        return copy(
+          db.ratings.filter(
+            (rating) =>
+              rating.venueId === venueId &&
+              (!filter?.playerId || rating.playerId === filter.playerId) &&
+              (!filter?.teamId || rating.teamId === filter.teamId),
+          ),
         );
       },
       async create(venueId, rating) {
@@ -262,7 +281,7 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           createdAt: db.timestamp(),
         };
         db.ratings.push(created);
-        return created;
+        return copy(created);
       },
       async setHidden(venueId, ratingId, hidden) {
         const rating = must(
@@ -288,8 +307,8 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           });
         }
       },
-      async list(venueId, matchId) {
-        return db.events.filter((e) => e.venueId === venueId && e.matchId === matchId);
+      async list(venueId, matchIds) {
+        return copy(db.events.filter((e) => e.venueId === venueId && matchIds.includes(e.matchId)));
       },
     },
     messages: {
@@ -301,9 +320,6 @@ export function inMemoryRepositories(db: InMemoryDb): Repositories {
           status: "prepared",
           createdAt: db.timestamp(),
         });
-      },
-      async list(venueId) {
-        return db.messages.filter((message) => message.venueId === venueId);
       },
     },
   };
@@ -320,7 +336,7 @@ export class FixedClock implements Clock {
 }
 
 /** Readable, unsigned tokens for tests: "captain:team-1:1". */
-export class PlainTokens implements LinkTokens {
+class PlainTokens implements LinkTokens {
   sign(subject: LinkSubject) {
     return `${subject.kind}:${subject.id}:${subject.version}`;
   }
@@ -331,7 +347,7 @@ export class PlainTokens implements LinkTokens {
   }
 }
 
-export class RecordingChannel implements ChannelAdapter {
+class RecordingChannel implements ChannelAdapter {
   readonly channel = "test";
   readonly label = "Test";
   prepared: NeutralMessage[] = [];

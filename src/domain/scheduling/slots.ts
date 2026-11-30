@@ -1,6 +1,9 @@
 import {
   dateOfWeekday,
+  isValidDate,
+  isValidTime,
   isoWeekday,
+  sortWeekdays,
   timeRange,
   type IsoDate,
   type LocalTime,
@@ -23,21 +26,20 @@ export function availabilityKey(weekday: Weekday, time: LocalTime): Availability
   return `${weekday}@${time}`;
 }
 
-export function parseAvailabilityKey(key: AvailabilityKey): { weekday: Weekday; time: LocalTime } {
-  const [weekday, time] = key.split("@");
-  const day = Number(weekday);
-  if (!time || !Number.isInteger(day) || day < 1 || day > 7) {
-    throw new Error(`Neispravna dostupnost: ${key}`);
-  }
-  return { weekday: day as Weekday, time };
-}
-
 export function slotAvailabilityKey(slot: Pick<SlotRef, "date" | "time">): AvailabilityKey {
   return availabilityKey(isoWeekday(slot.date), slot.time);
 }
 
 export function slotId(slot: SlotRef): string {
   return `${slot.date}T${slot.time}#${slot.courtId}`;
+}
+
+const SLOT_ID = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})#(.+)$/;
+
+/** Reads a slot back from `slotId`; null when the text is not a valid slot. */
+export function parseSlotId(id: string): SlotRef | null {
+  const [, date = "", time = "", courtId = ""] = SLOT_ID.exec(id) ?? [];
+  return isValidDate(date) && isValidTime(time) && courtId ? { date, time, courtId } : null;
 }
 
 export function sameSlot(a: SlotRef, b: SlotRef): boolean {
@@ -53,7 +55,13 @@ export function availabilityGrid(
   settings: SlotSettings,
 ): { weekday: Weekday; times: LocalTime[] }[] {
   const times = weeklyTimes(settings);
-  return [...settings.weekdays].sort((a, b) => a - b).map((weekday) => ({ weekday, times }));
+  return sortWeekdays(settings.weekdays).map((weekday) => ({ weekday, times }));
+}
+
+export function availabilityKeys(settings: SlotSettings): AvailabilityKey[] {
+  return availabilityGrid(settings).flatMap(({ weekday, times }) =>
+    times.map((time) => availabilityKey(weekday, time)),
+  );
 }
 
 /** All slots (dan × termin × teren) in the week that starts on `weekStart`. */

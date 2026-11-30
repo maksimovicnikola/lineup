@@ -3,7 +3,6 @@ import {
   alternativesFor,
   cancelLateMatch,
   captainHome,
-  captainLink,
   confirmMatch,
   freePlayersFor,
   markPlayerFound,
@@ -13,16 +12,15 @@ import {
   saveAvailability,
   teamSchedule,
 } from "./captain";
-import { approveAndSend, getRoundBoard } from "./rounds";
-import { addCourts, addLeague } from "./testing/fixtures";
+import { captainLink } from "./links";
+import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
 async function sentRound(availability?: (index: number) => string[]) {
   const ctx = createTestContext(new Date("2026-12-01T09:00:00Z"));
   const courts = await addCourts(ctx);
   const { league, teams } = await addLeague(ctx, { teams: 2, availability });
-  const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
-  await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+  await sendRound(ctx, league.id);
   const match = ctx.db.matches[0]!;
   const home = teams.find((team) => team.id === match.homeTeamId)!;
   const away = teams.find((team) => team.id === match.awayTeamId)!;
@@ -81,7 +79,7 @@ describe("captain link", () => {
     const { ctx, match, homeToken } = await sentRound(() => keys);
 
     const options = await alternativesFor(ctx.deps, homeToken, match.id);
-    expect(options.policy).toBe("free");
+    expect(options.match.policy).toBe("free");
     expect(options.slots.map((slot) => `${slot.date} ${slot.time}`)).toEqual([
       "2026-12-08 19:00",
       "2026-12-08 19:00",
@@ -182,5 +180,22 @@ describe("captain link", () => {
     expect(ctx.db.ratings).toHaveLength(1);
     const after = await teamSchedule(ctx.deps, homeToken);
     expect(after.played[0]!.toRate).toBeNull();
+  });
+
+  it("tells when the next round is published", async () => {
+    const ctx = createTestContext(new Date("2026-12-01T09:00:00Z"));
+    await addCourts(ctx);
+    const { league, teams } = await addLeague(ctx, { teams: 4 });
+    await sendRound(ctx, league.id);
+    const token = ctx.deps.tokens.sign({ kind: "captain", id: teams[0]!.id, version: 1 });
+    expect((await teamSchedule(ctx.deps, token)).nextRound).toEqual({
+      number: 2,
+      expectedOn: "2026-12-07",
+    });
+  });
+
+  it("announces no next round after the last round of the season", async () => {
+    const { ctx, homeToken } = await sentRound();
+    expect((await teamSchedule(ctx.deps, homeToken)).nextRound).toBeNull();
   });
 });

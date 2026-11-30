@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { Weekday } from "@/domain/time/calendar";
-import { weekdayName, weekdayShort } from "@/domain/time/calendar";
+import { weekdayName, WEEKDAYS, type Weekday } from "@/domain/time/calendar";
+import { MAX_COURTS } from "@/domain/venue/courts";
 import { Button } from "@/ui/Button";
 import { SelectField, TextField } from "@/ui/primitives";
+import { WeekdayChips } from "@/ui/WeekdayChips";
 
-const WEEK: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
-
-const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const MATCH_MINUTES = [45, 60, 75, 90, 120];
 
 /** Court names; the order is the court number. */
 export function CourtFields({ initial }: { initial: string[] }) {
@@ -42,7 +41,7 @@ export function CourtFields({ initial }: { initial: string[] }) {
           </div>
         ))}
       </div>
-      {courts.length < 12 && (
+      {courts.length < MAX_COURTS && (
         <div>
           <Button onClick={() => setCourts((list) => [...list, `Teren ${list.length + 1}`])}>
             Dodaj teren
@@ -68,20 +67,7 @@ export function SlotFields({
     <div className="lu-stack">
       <fieldset className="lu-fieldset">
         <legend>Dani</legend>
-        <div className="lu-chips lu-chips--wrap">
-          {WEEK.map((day) => (
-            <label key={day} className="lu-chip lu-chip--strong">
-              <input
-                type="checkbox"
-                name="weekday"
-                value={day}
-                defaultChecked={weekdays.includes(day)}
-                aria-label={weekdayName(day)}
-              />
-              {capitalized(weekdayShort(day))}
-            </label>
-          ))}
-        </div>
+        <WeekdayChips days={WEEKDAYS} checked={weekdays} compact />
       </fieldset>
       <div className="lu-form-grid">
         <TextField
@@ -101,7 +87,7 @@ export function SlotFields({
           required
         />
         <SelectField label="Trajanje meča" name="matchMinutes" defaultValue={String(matchMinutes)}>
-          {[45, 60, 75, 90, 120].map((minutes) => (
+          {MATCH_MINUTES.map((minutes) => (
             <option key={minutes} value={minutes}>
               {minutes} min
             </option>
@@ -123,7 +109,7 @@ export function WeekdaySelect({
 }) {
   return (
     <SelectField label={label} name={name} defaultValue={String(value)}>
-      {WEEK.map((day) => (
+      {WEEKDAYS.map((day) => (
         <option key={day} value={day}>
           {weekdayName(day)}
         </option>

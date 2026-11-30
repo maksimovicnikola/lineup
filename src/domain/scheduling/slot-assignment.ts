@@ -1,4 +1,4 @@
-import { parseTime } from "../time/calendar";
+import { parseTime, type LocalTime } from "../time/calendar";
 import { slotAvailabilityKey, slotId, type AvailabilityKey, type SlotRef } from "./slots";
 
 export type MatchToSchedule = { id: string; homeTeamId: string; awayTeamId: string };
@@ -39,19 +39,17 @@ export function commonSlots(
   });
 }
 
-function earlyLateClassifier(slots: readonly SlotRef[]): (slot: SlotRef) => -1 | 0 | 1 {
-  const minutes = [...new Set(slots.map((slot) => parseTime(slot.time)))].sort((a, b) => a - b);
-  if (minutes.length < 2) return () => 0;
-  const middle = (minutes[0]! + minutes[minutes.length - 1]!) / 2;
-  return (slot) => {
-    const value = parseTime(slot.time);
-    if (value < middle) return -1;
-    if (value > middle) return 1;
-    return 0;
-  };
+export type EveningHalf = -1 | 0 | 1;
+
+/** Early (-1) or late (1) relative to the middle of `times`; 0 in the middle. */
+export function eveningHalf(times: readonly LocalTime[]): (time: LocalTime) => EveningHalf {
+  const minutes = times.map(parseTime);
+  if (new Set(minutes).size < 2) return () => 0;
+  const middle = (Math.min(...minutes) + Math.max(...minutes)) / 2;
+  return (time) => Math.sign(parseTime(time) - middle) as EveningHalf;
 }
 
-function balanceCost(team: TeamSchedulingProfile | undefined, side: -1 | 0 | 1): number {
+function balanceCost(team: TeamSchedulingProfile | undefined, side: EveningHalf): number {
   if (!team || side === 0) return 0;
   const surplus = side === -1 ? team.earlyCount - team.lateCount : team.lateCount - team.earlyCount;
   return Math.max(0, surplus + 1);
@@ -64,7 +62,7 @@ function balanceCost(team: TeamSchedulingProfile | undefined, side: -1 | 0 | 1):
  */
 export function assignSlots(input: AssignSlotsInput): AssignSlotsResult {
   const teams = new Map(input.teams.map((team) => [team.id, team]));
-  const classify = earlyLateClassifier(input.slots);
+  const half = eveningHalf(input.slots.map((slot) => slot.time));
   const maxSteps = input.maxSteps ?? 50_000;
 
   const candidates = new Map<string, Candidate[]>();
@@ -72,7 +70,7 @@ export function assignSlots(input: AssignSlotsInput): AssignSlotsResult {
     const home = teams.get(match.homeTeamId);
     const away = teams.get(match.awayTeamId);
     const options = commonSlots(home, away, input.slots).map((slot) => {
-      const side = classify(slot);
+      const side = half(slot.time);
       return { slot, key: slotId(slot), cost: balanceCost(home, side) + balanceCost(away, side) };
     });
     options.sort((a, b) => a.cost - b.cost || a.key.localeCompare(b.key));

@@ -11,7 +11,7 @@ export function pluralForm(n: number): PluralForm {
   return "many";
 }
 
-export function plural(n: number, forms: Forms): string {
+function plural(n: number, forms: Forms): string {
   const form = pluralForm(n);
   return form === "one" ? forms[0] : form === "few" ? forms[1] : forms[2];
 }

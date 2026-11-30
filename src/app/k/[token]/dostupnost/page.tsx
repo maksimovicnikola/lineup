@@ -1,18 +1,15 @@
 import { Clock } from "lucide-react";
-import { Suspense } from "react";
 import { availabilityFor } from "@/application/captain";
+import { withLink } from "@/app/_shared/link";
 import { onWeekday, weekdayName } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
 import { AvailabilityPicker } from "@/ui/AvailabilityPicker";
 import { PhoneForm } from "@/ui/PhoneForm";
-import { BackLink } from "@/ui/primitives";
+import { BackLink, Note } from "@/ui/primitives";
 import { saveAvailabilityAction } from "../actions";
-import { Loading, withLink } from "@/app/_shared/link";
 
-async function Availability({ params }: { params: PageProps<"/k/[token]/dostupnost">["params"] }) {
+export default async function AvailabilityPage({ params }: PageProps<"/k/[token]/dostupnost">) {
   const { token } = await params;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const { team, grid, selected, lock } = await availabilityFor(deps, token);
     return (
       <>
@@ -27,23 +24,12 @@ async function Availability({ params }: { params: PageProps<"/k/[token]/dostupno
             grid={grid.map((day) => ({ ...day, label: weekdayName(day.weekday) }))}
             selected={selected}
           />
-          <p className="lu-note">
-            <Clock size={18} aria-hidden />
-            <span>
-              Promene važe od sledećeg kola. Dostupnost se zaključava {onWeekday(lock.weekday)} u{" "}
-              {lock.time}.
-            </span>
-          </p>
+          <Note icon={Clock}>
+            Promene važe od sledećeg kola. Dostupnost se zaključava {onWeekday(lock.weekday)} u{" "}
+            {lock.time}.
+          </Note>
         </PhoneForm>
       </>
     );
   });
-}
-
-export default function AvailabilityPage(props: PageProps<"/k/[token]/dostupnost">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Availability params={props.params} />
-    </Suspense>
-  );
 }

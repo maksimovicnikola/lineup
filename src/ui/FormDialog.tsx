@@ -1,14 +1,10 @@
 "use client";
 
-import { useFormAction } from "./use-form-action";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { Button } from "./Button";
-import type { ButtonVariant } from "./Button";
+import { INITIAL_FORM_STATE, type FormState } from "./action-result";
+import { Button, type ButtonVariant } from "./Button";
 import { FormError } from "./primitives";
-
-export type FormState = { error: string | null; done?: boolean; message?: string };
-
-const initial: FormState = { error: null };
+import { useFormAction } from "./use-form-action";
 
 /** Button that opens a modal form; closes itself when the action reports success. */
 export function FormDialog({
@@ -29,7 +25,7 @@ export function FormDialog({
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [state, onSubmit, pending] = useFormAction(action, initial);
+  const [state, onSubmit, pending] = useFormAction(action, INITIAL_FORM_STATE);
 
   useEffect(() => {
     if (state.done) {

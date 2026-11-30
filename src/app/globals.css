@@ -19,11 +19,8 @@ p {
   margin: 0;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The browser's blue is not in the Reflektor palette; links take the text color. */
+a {
+  color: inherit;
+  text-underline-offset: 0.15em;
 }
