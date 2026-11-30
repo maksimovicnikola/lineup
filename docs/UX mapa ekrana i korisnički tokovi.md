@@ -21,6 +21,7 @@ Menadžer radi za računarom i treba mu pregled; kapiten je na telefonu i treba 
 - **Pravi podaci od prvog dana:** wireframe-ovi koriste realna imena ekipa, 18 ekipa u ligi i 3 terena, da odmah vidimo da li stane.
 - **Prazna stanja i greške:** svaki ekran kaže šta da se radi kada nema podataka ili kada nešto ne uspe.
 - **Pristupačnost:** kontrast po WCAG AA i dodirne površine od najmanje 44 × 44 px.
+- **Ekrani ne zavise od kanala:** stranica linka i menadžerska aplikacija rade isto bez obzira na kanal obaveštenja (u pilotu Viber, kasnije WhatsApp, SMS, push ili AI asistent). Naziv kanala u dugmadi i tekstovima („Piši na Viber“) je promenljiv i dolazi iz podešavanja balona i kontakta osobe. Wireframe-ovi koriste Viber kao primer.
 - **Jezik:** srpski, latinica. Kapitenima i igračima se obraćamo sa „ti“, a menadžeru sa „vi“, jer je on kupac. Izbegavamo oblike po rodu, npr. „Potvrđeno“ umesto „Potvrdio si“.
 
 ## Tok 1: postavka balona
@@ -31,8 +32,8 @@ Menadžer jednom prolazi vodič od šest koraka i na kraju ima linkove za sve ka
 2. **Tereni:** broj i nazivi (npr. Teren 1–3).
 3. **Slotovi:** dani i satnica po terenu, trajanje meča.
 4. **Lige:** naziv, jedan ili dva kruga, datum početka.
-5. **Ekipe:** uvoz iz Excela (ekipa, liga, kapiten, telefon) ili ručni unos. Pre čuvanja aplikacija pokazuje greške, npr. ekipu bez kapitena ili isti telefon dva puta.
-6. **Kraj:** aplikacija pravi lične linkove i gotov tekst za Viber grupu, sa uputstvom da svaki kapiten unese dostupnost.
+5. **Ekipe:** uvoz iz Excela (ekipa, liga, kapiten, telefon, opciono željeni kanal) ili ručni unos. Ako kanal nije unet, koristi se podrazumevani kanal balona. Pre čuvanja aplikacija pokazuje greške, npr. ekipu bez kapitena ili isti telefon dva puta.
+6. **Kraj:** aplikacija pravi lične linkove i gotov tekst za grupnu poruku (u pilotu Viber grupa), sa uputstvom da svaki kapiten unese dostupnost.
 
 Koraci 3 i 4 zavise od razgovora sa menadžerom, pa ih u wireframe-u držimo jednostavnim.
 
@@ -51,7 +52,7 @@ Ovo je ekran na kome menadžer štedi najviše vremena: od klika do poslatog kol
 2. Aplikacija proveri da li su svi kapiteni uneli dostupnost. Ako nisu, pokaže ko kasni i ponudi podsetnik.
 3. Algoritam napravi predlog kao mrežu teren × termin. Parovi bez zajedničkog termina su posebno označeni.
 4. Menadžer prihvata predlog ili prevlači mečeve; konflikt se prikazuje odmah, pre čuvanja.
-5. **Odobri i pošalji:** aplikacija pokaže gotov tekst za Viber grupu, sa rokom za potvrdu.
+5. **Odobri i pošalji:** aplikacija šalje najavu aktivnim kanalom. U pilotu to znači gotov tekst za Viber grupu, sa rokom za potvrdu; sa botom ili drugim kanalom poruke idu automatski.
 6. Pregled prati status svakog meča (potvrđen, čeka, otkazan), sa dugmetom za podsetnik pored onih koji čekaju.
 
 ## Tok 3: kapiten potvrđuje ili otkazuje
@@ -60,7 +61,7 @@ Kapiten koji je već uneo dostupnost potvrđuje meč jednim tapom; dostupnost se
 
 &#91;embedded content: tok kapitena · 8 koraka, 1 odluka\]
 
-Kada kapiten izabere alternativu, menadžer odmah dobija upozorenje na pregledu i jednim tapom šalje drugom kapitenu Viber poruku sa gotovim tekstom i linkom. Kapiteni ne komuniciraju međusobno. Alternative se nude samo u terminima u kojima je i druga ekipa prijavila dostupnost, pa bi ovakvih izuzetaka trebalo da bude malo. Kada Viber bot bude odobren, on preuzima ovo obaveštavanje automatski.
+Kada kapiten izabere alternativu, menadžer odmah dobija upozorenje na pregledu i jednim tapom šalje drugom kapitenu poruku sa gotovim tekstom i linkom (u pilotu kroz Viber chat). Kapiteni ne komuniciraju međusobno. Alternative se nude samo u terminima u kojima je i druga ekipa prijavila dostupnost, pa bi ovakvih izuzetaka trebalo da bude malo. Kada se uključi automatski kanal (Viber bot, WhatsApp, push), on preuzima ovo obaveštavanje bez promene toka.
 
 **Pravila rokova:**
 
@@ -76,7 +77,7 @@ Kapiten za manje od minuta dolazi do igrača koji može baš u terminu njegovog 
 
 1. Na početnoj tapne **Fali nam igrač** i izabere poziciju (golman ili igrač u polju).
 2. Vidi samo slobodne igrače koji mogu u terminu meča.
-3. Tapne **Piši na Viber**: otvara se chat sa igračem i gotovom porukom (protivnik, termin, teren).
+3. Tapne **Piši na Viber** (naziv prati kanal igrača, npr. **Piši na WhatsApp**): otvara se chat sa igračem i gotovom porukom (protivnik, termin, teren).
 4. Opciono označi **Našli smo igrača**, da menadžer zna da meč nije ugrožen.
 5. **Posle meča:** kapiten ocenjuje igrača od 1 do 5 i ostavlja kratak komentar kako je igrao.
 
@@ -85,7 +86,7 @@ Kapiten za manje od minuta dolazi do igrača koji može baš u terminu njegovog 
 **Slobodni igrač, prijava:**
 
 1. Otvori link ili QR kod okačen u balonu.
-2. Unese ime, telefon, poziciju i kada može.
+2. Unese ime, telefon, kanal na kome ga mogu kontaktirati (Viber, WhatsApp...), poziciju i kada može.
 3. Čekira saglasnost da njegov broj vide kapiteni tog balona.
 
 Posle prijave igrač dobija lični link, na kome vidi svoje ocene i komentare kapitena. Pošto igrač čita komentare, menadžer može da sakrije neprimeren komentar.
@@ -95,6 +96,8 @@ Saglasnost je obavezna jer se lični broj deli sa trećim licima; tačan tekst t
 ## Otvorena pitanja
 
 Najveća slabost pilota bez bota je obaveštavanje druge ekipe kada se predloži alternativa.
+
+- [ ] Koji kanal je podrazumevani za balon i da li kapiten sam bira kanal na stranici linka: otvoreno, zavisi od razgovora sa menadžerom.
 
 - [ ] Kako druga ekipa saznaje za predlog alternative pre bota: rešeno, vidi Tok 3.
 - [ ] Da li kapiten sme da menja dostupnost tokom sezone: rešeno, vidi Pravila rokova u Toku 3.

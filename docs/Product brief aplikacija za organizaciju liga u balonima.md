@@ -4,7 +4,7 @@ Nov 30, 2026 · @Nikola Maksimovic
 
 ## Sažetak
 
-Aplikacija za menadžere balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni ne instaliraju ništa: odgovaraju preko ličnog linka, a Viber ostaje kanal za obaveštenja.
+Aplikacija za menadžere balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni ne instaliraju ništa: odgovaraju preko ličnog linka, a obaveštenja stižu kanalom koji već koriste. U pilotu je to Viber, ali je kanal zamenljiv (WhatsApp, SMS, web push, AI asistent) bez promene logike rasporeda i stranice za kapitene.
 
 Pilot je jedan balon u Novom Sadu: 3 terena, 60–80 ekipa, oko 4 lige po 15–20 ekipa. Cilj pilota je manje propalih termina i manje sati ručnog dogovaranja. MVP se pravi za najviše 3 meseca, samostalno, uz oko 20 sati nedeljno.
 
@@ -36,7 +36,7 @@ Plaća i koristi aplikaciju samo menadžer balona; kapiteni i slobodni igrači d
 | Korisnik | Šta mu je posao | Šta mu treba od nas | Kako koristi |
 | --- | --- | --- | --- |
 | Menadžer balona | Popuni terene, organizuje lige, naplati | Raspored bez ručnog rada, uvid ko kasni sa odgovorom, manje propalih termina | Web aplikacija, desktop i telefon |
-| Kapiten ekipe | Okupi ekipu i dogovori termin | Jasan termin i protivnik, potvrda jednim klikom, brza zamena kad fali igrač | Lični link iz Vibera |
+| Kapiten ekipe | Okupi ekipu i dogovori termin | Jasan termin i protivnik, potvrda jednim klikom, brza zamena kad fali igrač | Lični link, koji u pilotu stiže preko Vibera |
 | Slobodni igrač (npr. golman) | Igra kad god neko traži | Da ga pozovu kada je potreban | Prijava preko forme ili ga unosi menadžer |
 
 Kupac je menadžer, pa se sve odluke o proizvodu mere njegovom uštedom vremena i novca. Doživljaj kapitena je ipak presudan: ako kapiteni ne odgovaraju preko linka, menadžer nema koristi.
@@ -52,7 +52,7 @@ Kupac je menadžer, pa se sve odluke o proizvodu mere njegovom uštedom vremena 
 | Lokalne aplikacije za rezervacije ([MojTermin](https://apps.apple.com/mk/app/mojtermin/id6749034926), [PlayOff](https://apps.apple.com/hr/app/playoff/id6449152333)) | Rezervacija slobodnog termina | Rešavaju rezervacije, ne organizaciju lige |
 | [Playtomic](https://help.playtomic.com/en/articles/5713889-a-general-overview-the-match-model) | Otvoreni mečevi, popunjavanje terena | Padel i tenis; uzor za kasniju fazu, ne konkurent u MVP-u |
 
-Diferencijacija u MVP-u: lokalni jezik i navike (Viber), nula instalacije za kapitene i automatsko usklađivanje termina, a ne samo prikaz rasporeda. Rešenje za organizaciju liga u balonima u regionu nije pronađeno, ali to treba potvrditi sa menadžerom.
+Diferencijacija u MVP-u: lokalni jezik i navike (kanal koji kapiteni već koriste, danas Viber), nula instalacije za kapitene i automatsko usklađivanje termina, a ne samo prikaz rasporeda. Rešenje za organizaciju liga u balonima u regionu nije pronađeno, ali to treba potvrditi sa menadžerom.
 
 ## MVP scope
 
@@ -65,10 +65,12 @@ MVP pokriva jednu sezonu jednog balona od postavke lige do potvrđenih mečeva; 
 | Automatski raspored kola | Mora | Menadžer pregleda i odobri pre slanja |
 | Potvrda termina od oba kapitena | Mora | Jedan klik na stranici linka |
 | Otkazivanje i predlog alternative | Mora | Drugi termin ili drugi protivnik koji još nije odigran |
-| Menadžerski pregled i podsetnici | Mora | Ko nije odgovorio, podsetnik preko Viber linka |
+| Menadžerski pregled i podsetnici | Mora | Ko nije odgovorio, podsetnik preko aktivnog kanala (u pilotu Viber link sa gotovim tekstom) |
+| Apstrakcija kanala komunikacije | Mora | Sva obaveštenja i odgovori idu kroz jedan sloj kanala; Viber je prvi adapter (vidi Komunikacija) |
 | Lista slobodnih igrača po balonu | Treba | Prijava preko forme ili unos menadžera, kontakt za kapitena i menadžera; lični link igrača i ocene posle meča |
 | Unos rezultata i tabela | Proveriti | Zavisi od toga kako menadžer to danas radi |
-| Viber bot | Kasnije | Zahtev se šalje odmah, uvodi se posle odobrenja |
+| Viber bot | Kasnije | Zahtev se šalje odmah, uvodi se posle odobrenja kao novi adapter kanala |
+| Drugi kanali: WhatsApp, SMS, email, web push, AI asistent | Kasnije | Svaki je novi adapter; ne menja raspored ni stranicu za kapitene |
 | Online plaćanje, marketplace termina, aplikacija za kapitene, više sportova | Ne ulazi | Posebne faze posle uspešnog pilota |
 
 Arhitektura treba od početka da podrži više balona, iako MVP ima samo jedan. Samostalna registracija novih balona ne ulazi u MVP.
@@ -89,7 +91,7 @@ Kapiten koji ne odgovori do roka dobija podsetnik; posle drugog roka meč ide me
 
 ## Komunikacija
 
-Pilot koristi lični link uz Viber kao kanal za najave; Viber bot se traži paralelno i uvodi kada bude odobren.
+Pilot koristi lični link uz Viber kao kanal za najave; Viber bot se traži paralelno i uvodi kada bude odobren. Viber je prvi kanal, a ne temelj proizvoda: sutra se komunikacija prebacuje na WhatsApp, web aplikaciju ili AI asistenta bez prepravljanja ostatka sistema.
 
 **Pilot (opcija B):**
 
@@ -100,7 +102,22 @@ Pilot koristi lični link uz Viber kao kanal za najave; Viber bot se traži para
 
 **Paralelno (opcija A):** zahtev Viberu za jednog bota za celu platformu. Prema [Viberovom komercijalnom modelu](https://help.viber.com/hc/articles/15247629658525-Bot-commercial-model), bot košta oko 100 € mesečno plus poruke koje bot sam započne, a odobrenje nije zagarantovano.
 
-**Arhitektura:** obaveštenja idu kroz apstrakciju kanala (grupna poruka, ručni podsetnik, kasnije bot). Prelazak na bota tada ne menja logiku rasporeda ni stranicu za kapitene.
+**Rezerva:** ako Viber odbije bota ili cena poruka bude previsoka, isti tokovi rade preko WhatsApp Business API-ja, SMS-a ili web push obaveštenja sa stranice linka.
+
+### Apstrakcija kanala
+
+Logika lige ne zna kojim kanalom poruka putuje. Ona samo kaže šta treba da se desi („podseti kapitena Detelinare da potvrdi meč do ponedeljka u 20:00“), a sloj kanala odlučuje kako.
+
+- **Događaji umesto poruka:** raspored i tokovi emituju događaje nezavisne od kanala, npr. kolo otvoreno, potvrda potrebna, podsetnik, alternativa predložena, meč otkazan, kasno otkazivanje, traži se igrač.
+- **Neutralna poruka:** svaki događaj se pretvara u strukturiranu poruku (primalac, naslov, tekst, rok, lični link, ponuđene akcije). Adapter je prevodi u format kanala: Viber dugmad, WhatsApp šablon, SMS sa linkom, push notifikaciju ili ulaz za AI.
+- **Adapteri kanala:** svaki kanal je zaseban adapter sa istim interfejsom (pošalji, status isporuke, primi odgovor). Pilot ima dva ručna adaptera: tekst za Viber grupu i „otvori chat sa gotovim tekstom“. Bot, WhatsApp, SMS, email, web push i AI asistent dolaze kasnije, bez izmene jezgra.
+- **Kontakt nije Viber broj:** kapiten i slobodni igrač imaju telefon i listu kanala sa redosledom prioriteta. Ako jedan kanal ne uspe, šalje se sledećim. Balon (tenant) bira koje kanale koristi.
+- **Jedan ulaz za odgovore:** potvrda, otkazivanje i izbor alternative uvek idu istim komandama kao na stranici linka, bez obzira da li je kapiten kliknuo na link, dugme u botu ili napisao poruku AI asistentu. Kanal samo prevodi odgovor u komandu, a pravila (rokovi, depozit, dodatna potvrda za kasno otkazivanje) proverava jezgro.
+- **AI kao kanal, ne kao odluka:** AI asistent kasnije tumači slobodan tekst („ne možemo u utorak, može četvrtak?“) i pretvara ga u istu strukturiranu komandu, uz potvrdu korisnika pre izvršenja. U MVP-u nema tumačenja slobodnog teksta.
+- **Evidencija po kanalu:** istorija beleži i kanal kojim je poruka poslata i kojim je stigao odgovor, uz status isporuke. Tako se meri koji kanal kapiteni zaista koriste.
+- **Tekstovi bez naziva kanala u jezgru:** naziv kanala („Viber“, „WhatsApp“) dolazi iz adaptera, pa i dugmad u interfejsu („Javi na Viber“) prate aktivni kanal.
+
+Prelazak na bota ili drugi kanal tada znači novi adapter i podešavanje balona, a ne izmenu logike rasporeda ni stranice za kapitene.
 
 ## Poslovni model i cena
 
@@ -146,6 +163,8 @@ Najrizičnija pretpostavka je da će kapiteni odgovarati preko linka umesto da p
 **Za tebe:**
 
 - [ ] Poslati zahtev Viberu za bota i saznati cenu poruke za Srbiju.
+- [ ] Proveriti uslove i cenu WhatsApp Business API-ja i SMS-a kao rezervne kanale.
+- [ ] Pitati menadžera i nekoliko kapitena koji kanal stvarno koriste (Viber, WhatsApp, nešto drugo).
 - [ ] Odlučiti kako ćeš fakturisati (preduzetnik ili DOO).
 
 ## Plan do pilota
