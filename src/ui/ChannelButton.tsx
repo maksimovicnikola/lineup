@@ -26,15 +26,25 @@ async function deliver(delivery: Delivery): Promise<Feedback> {
   return feedback;
 }
 
-/** Copies the prepared text and opens the chat. */
+/**
+ * Copies the prepared text and opens the chat. `onSent` records the message on the server
+ * without waiting: iOS only allows copying while the tap is still being handled.
+ */
 export function ChannelButton({
   delivery,
   label,
+  onSent,
   variant = "strong",
   ...style
-}: Props & { delivery: Delivery }) {
+}: Props & { delivery: Delivery; onSent?: () => Promise<unknown> }) {
   return (
-    <FeedbackButton className={buttonClass({ variant, ...style })} run={() => deliver(delivery)}>
+    <FeedbackButton
+      className={buttonClass({ variant, ...style })}
+      run={() => {
+        void onSent?.().catch(() => undefined);
+        return deliver(delivery);
+      }}
+    >
       {label}
     </FeedbackButton>
   );

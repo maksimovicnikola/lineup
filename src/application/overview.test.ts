@@ -1,4 +1,12 @@
-import { confirmMatch, noneFits, proposeSlot, alternativesFor, cancelLateMatch } from "./captain";
+import {
+  alternativesFor,
+  cancelLateMatch,
+  confirmMatch,
+  markPlayerFound,
+  noneFits,
+  proposeSlot,
+  recordPlayerContact,
+} from "./captain";
 import { forwardProposal, getOverview, markDepositUsed, remindAll, remindTeam } from "./overview";
 import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
@@ -82,6 +90,33 @@ describe("overview", () => {
     const delivery = await remindTeam(ctx.deps, ctx.venue.id, match.id, match.homeTeamId);
     expect(delivery.text).toContain("Potvrdite do ponedeljka, 7. dec u 20:00");
     expect(ctx.db.messages.at(-1)).toMatchObject({ kind: "reminder", matchId: match.id });
+  });
+
+  it("shows a team looking for a free player until the captain marks one found", async () => {
+    const { ctx, token } = await weekInProgress();
+    const match = ctx.db.matches[0]!;
+    const keeper = await ctx.deps.repos.players.create(ctx.venue.id, {
+      name: "Marko J.",
+      phone: "+381641111111",
+      position: "goalkeeper",
+      weekdays: [2, 3, 4],
+    });
+    const home = ctx.db.teams.find((team) => team.id === match.homeTeamId)!;
+    const captain = token(home.id);
+    await recordPlayerContact(ctx.deps, captain, match.id, keeper.id, "goalkeeper");
+
+    const before = await getOverview(ctx.deps, ctx.venue.id);
+    expect(before.searching).toEqual([
+      expect.objectContaining({
+        matchId: match.id,
+        teamId: home.id,
+        title: `${home.name} traži golmana`,
+        contacted: ["Marko J."],
+      }),
+    ]);
+
+    await markPlayerFound(ctx.deps, captain, match.id, keeper.id);
+    expect((await getOverview(ctx.deps, ctx.venue.id)).searching).toEqual([]);
   });
 
   it("prepares one group reminder naming every team that has not confirmed", async () => {

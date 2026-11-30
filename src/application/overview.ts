@@ -12,6 +12,7 @@ import {
   newSlotProposalMessage,
   reminderMessage,
 } from "@/domain/messaging/messages";
+import { isWantedPosition, WANTED_ACCUSATIVE } from "@/domain/players/free-player";
 import { roundNumberAt } from "@/domain/scheduling/season";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import {
@@ -26,7 +27,16 @@ import {
 import { roundDeadlines, type RoundDeadlines } from "@/domain/venue/venue-settings";
 import { AppError } from "./errors";
 import { captainLink } from "./links";
-import { loadMatch, loadRound, loadTeam, loadVenue, messageSlot, today } from "./lookups";
+import {
+  freePlayerOf,
+  loadMatch,
+  loadRound,
+  loadTeam,
+  loadVenue,
+  messageSlot,
+  nameMap,
+  today,
+} from "./lookups";
 import { BY_MANAGER, recordEvents, saveChange } from "./match-changes";
 import { captainRecipient, prepareGroupMessage, prepareMessage } from "./messaging";
 import type {
@@ -50,8 +60,10 @@ type WeekContext = {
   matches: MatchRecord[];
   teams: Map<string, Team>;
   courts: Court[];
-  /** History of the matches whose action depends on it. */
+  /** History of this week's matches, oldest first. */
   events: MatchEventRecord[];
+  /** Names of the free players captains wrote to this week. */
+  playerNames: Map<string, string>;
   /** Every league plays its round in the same week, so the deadlines are shared. */
   deadlines: RoundDeadlines | null;
 };
@@ -80,13 +92,12 @@ async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
   )
     .flat()
     .filter((match) => match.status !== "postponed");
-  const withHistory = matches.filter(
-    (match) => match.status === "reschedule_proposed" || match.status === "late_cancelled",
-  );
   const events = await deps.repos.events.list(
     venueId,
-    withHistory.map((match) => match.id),
+    matches.map((match) => match.id),
   );
+  const contacted = events.some((event) => event.type === "free_player_contacted");
+  const players = contacted ? await deps.repos.players.list(venueId) : [];
   const first = rounds[0];
   return {
     venue,
@@ -97,6 +108,7 @@ async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
     teams: new Map(teams.map((team) => [team.id, team])),
     courts,
     events,
+    playerNames: nameMap(players),
     deadlines: first ? roundDeadlines(first.weekStart, venue.settings) : null,
   };
 }
@@ -210,6 +222,49 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
   return null;
 }
 
+export type SearchRow = {
+  matchId: string;
+  teamId: string;
+  leagueId: string;
+  title: string;
+  detail: string;
+  /** Free players the captain wrote to, in the order they were asked. */
+  contacted: string[];
+};
+
+/** Captains who wrote to free players and have not marked anyone as found yet. */
+function searchRows(match: MatchRecord, week: WeekContext, now: Date): SearchRow[] {
+  const { slot } = match;
+  if (!slot || matchStart(slot) <= now) return [];
+  if (match.status === "cancelled" || match.status === "late_cancelled") return [];
+  const contacts = week.events.filter(
+    (event) => event.matchId === match.id && event.type === "free_player_contacted",
+  );
+  const sides: readonly Side[] = ["home", "away"];
+  return sides.flatMap((side) => {
+    const own = contacts.filter((event) => event.payload.side === side);
+    if (own.length === 0 || freePlayerOf(match, side) !== null) return [];
+    const teamId = teamOn(match, side);
+    const wanted = [...new Set(own.map((event) => event.payload.position))]
+      .filter(isWantedPosition)
+      .map((position) => WANTED_ACCUSATIVE[position]);
+    const names = own.map((event) => week.playerNames.get(String(event.payload.playerId)) ?? "—");
+    const opponent = teamName(week, teamOn(match, otherSide(side)));
+    return [
+      {
+        matchId: match.id,
+        teamId,
+        leagueId: match.leagueId,
+        title: `${teamName(week, teamId)} traži ${wanted.join(" i ") || "igrača"}`,
+        detail:
+          `${leagueName(week, match.leagueId)} · protiv ${opponent} · ` +
+          `${weekdayShort(isoWeekday(slot.date))} ${slot.time}`,
+        contacted: [...new Set(names)],
+      },
+    ];
+  });
+}
+
 /** One row per captain who still has to confirm the match. */
 function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
   if (match.status !== "pending" && match.status !== "reschedule_proposed") return [];
@@ -232,13 +287,15 @@ function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
     });
 }
 
-function summarize(week: WeekContext) {
+function summarize(week: WeekContext, now: Date) {
   const actions: OverviewAction[] = [];
   const waiting: WaitingRow[] = [];
+  const searching: SearchRow[] = [];
   let confirmed = 0;
   let waitingMatches = 0;
   for (const match of week.matches) {
     if (match.status === "confirmed") confirmed += 1;
+    searching.push(...searchRows(match, week, now));
     const action = actionFor(match, week);
     if (action) {
       actions.push(action);
@@ -251,6 +308,7 @@ function summarize(week: WeekContext) {
   return {
     actions,
     waiting,
+    searching,
     kpis: {
       confirmed,
       waiting: waitingMatches,
@@ -263,7 +321,7 @@ function summarize(week: WeekContext) {
 /** What needs the manager this week, for the overview and the league cards. */
 export async function weekStatus(deps: Deps, venueId: string) {
   const week = await currentWeek(deps, venueId);
-  return { ...summarize(week), matches: week.matches };
+  return { ...summarize(week, deps.clock.now()), matches: week.matches };
 }
 
 function roundLabel(rounds: readonly Round[]): string {
@@ -274,7 +332,7 @@ function roundLabel(rounds: readonly Round[]): string {
 
 export async function getOverview(deps: Deps, venueId: string) {
   const week = await currentWeek(deps, venueId);
-  const { actions, waiting, kpis } = summarize(week);
+  const { actions, waiting, searching, kpis } = summarize(week, deps.clock.now());
   const deadline = week.deadlines?.confirmDeadline;
   const hoursToDeadline = week.deadlines
     ? (week.deadlines.confirmBy.getTime() - deps.clock.now().getTime()) / 3_600_000
@@ -286,6 +344,7 @@ export async function getOverview(deps: Deps, venueId: string) {
     kpis,
     actions,
     waiting,
+    searching,
     deadlineLabel: deadline
       ? deadline.date === week.date
         ? `rok danas u ${deadline.time}`
@@ -367,7 +426,7 @@ export async function remindTeam(
 
 export async function remindAll(deps: Deps, venueId: string): Promise<PreparedDelivery> {
   const week = await currentWeek(deps, venueId);
-  const { waiting } = summarize(week);
+  const { waiting } = summarize(week, deps.clock.now());
   if (waiting.length === 0 || !week.deadlines) throw new AppError("Sve ekipe su potvrdile.");
   const names = [...new Set(waiting.map((row) => row.teamName))].join(", ");
   const text =

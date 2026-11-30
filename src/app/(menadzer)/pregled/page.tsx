@@ -147,6 +147,27 @@ export default async function OverviewPage() {
           )}
         </section>
       </div>
+      {overview.searching.length > 0 && (
+        <section className="lu-stack" aria-labelledby="igrac">
+          <h2 id="igrac" className="lu-section-title">
+            Traži se igrač
+          </h2>
+          <List label="Ekipe koje traže slobodnog igrača">
+            {overview.searching.map((row) => (
+              <ListItem
+                key={`${row.matchId}-${row.teamId}`}
+                title={row.title}
+                meta={`${row.detail} · pisali: ${row.contacted.join(", ")}`}
+                action={
+                  <ButtonLink href="/igraci" variant="item">
+                    Slobodni igrači
+                  </ButtonLink>
+                }
+              />
+            ))}
+          </List>
+        </section>
+      )}
     </>
   );
 }

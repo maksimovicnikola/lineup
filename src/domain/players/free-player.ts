@@ -12,6 +12,16 @@ export const POSITION_LABEL: Record<Position, string> = {
   both: "Golman i polje",
 };
 
+/** "traži golmana", "traži igrača u polju" */
+export const WANTED_ACCUSATIVE: Record<WantedPosition, string> = {
+  goalkeeper: "golmana",
+  field: "igrača u polju",
+};
+
+export function isWantedPosition(value: unknown): value is WantedPosition {
+  return value === "goalkeeper" || value === "field";
+}
+
 /** For a row of choice chips, where the long labels do not fit. */
 export const POSITION_SHORT_LABEL: Record<Position, string> = {
   goalkeeper: "Golman",

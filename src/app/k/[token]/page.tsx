@@ -1,5 +1,6 @@
 import { CalendarDays, ListOrdered, UserPlus } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { captainHome, type CaptainMatchView } from "@/application/captain";
 import { slotLabel, withLink } from "@/app/_shared/link";
 import { formatDateLong } from "@/domain/time/calendar";
@@ -111,8 +112,9 @@ function NextMatch({ token, match }: { token: string; match: CaptainMatchView })
 export default async function CaptainHomePage({ params }: PageProps<"/k/[token]">) {
   const { token } = await params;
   return withLink(async (deps) => {
-    const { team, league, venue, next } = await captainHome(deps, token);
+    const { team, league, venue, next, availabilityEntered } = await captainHome(deps, token);
     const base = `/k/${token}`;
+    if (!availabilityEntered) redirect(`${base}/dostupnost`);
     return (
       <>
         <div className="lu-phone__top">
