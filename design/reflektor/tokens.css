@@ -1,0 +1,133 @@
+/* Reflektor — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f4f5f0; /* Podloga ekrana. Svetla tema: Kreda; tamna: Noć. */
+  --surface: #ffffff; /* Kartice, liste i polja na podlozi bg. */
+  --surface-muted: #ecede8; /* Sekundarne površine: segmentni izbor, zauzeti termini, sporedni blokovi. */
+  --border: #e2e4de; /* Razdelnici i ivice kartica. Dekorativno, ne za kontrole. */
+  --border-strong: #767c86; /* Ivice kontrola (polja, sporedna dugmad, čipovi). Bar 3:1 prema bg. */
+  --ink: #0e1116; /* Glavni tekst i ikone na bg i surface. */
+  --ink-muted: #5b6169; /* Sporedni tekst: datumi, opisi, pomoćne napomene. Bar 4.5:1 prema bg. */
+  --accent: #d4ff3a; /* Reflektor limeta. Samo kao POZADINA glavne akcije i istaknutih oznaka; nikad kao tekst na svetloj podlozi. */
+  --on-accent: #0e1116; /* Tekst i ikone na accent pozadini. */
+  --strong: #0e1116; /* Pozadina jakih neutralnih dugmadi (npr. Odobri i pošalji kada glavna akcija nije na ekranu). */
+  --on-strong: #f4f5f0; /* Tekst na strong pozadini. */
+  --nav: #0e1116; /* Bočni meni menadžera, tamni u obe teme. */
+  --on-nav: #c9cdd3; /* Neaktivne stavke menija na nav. */
+  --nav-active: #1a1f27; /* Pozadina aktivne stavke menija na nav; tekst je accent. */
+  --signal: #c2410c; /* Upozorenje koje traži akciju: kasno otkazivanje, ugrožen termin. Kao pozadina oznake, uz beli tekst (on-signal, 5.2:1). Narandžastija od danger, da se ne mešaju. */
+  --on-signal: #ffffff; /* Tekst na signal pozadini, uvek beo. */
+  --danger: #c42a1d; /* Greške u formi i destruktivne akcije, kao tekst. Ne mešati sa signal. */
+  --focus: #0e1116; /* Prsten fokusa za tastaturu, 2px sa razmakom 2px. */
+}
+[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #1a1f27;
+  --surface-muted: #232934;
+  --border: #2a303a;
+  --border-strong: #646c79;
+  --ink: #f4f5f0;
+  --ink-muted: #8a9099;
+  --accent: #d4ff3a;
+  --on-accent: #0e1116;
+  --strong: #f4f5f0;
+  --on-strong: #0e1116;
+  --nav: #090b0e;
+  --on-nav: #c9cdd3;
+  --nav-active: #1a1f27;
+  --signal: #c2410c;
+  --on-signal: #ffffff;
+  --danger: #ff7a66;
+  --focus: #d4ff3a;
+}
+:root {
+  --space-1: 4px; /* Razmak ikona–tekst unutar čipa. */
+  --space-2: 8px; /* Razmak između srodnih elemenata. */
+  --space-3: 12px; /* Razmak između dugmadi i redova liste. */
+  --space-4: 16px; /* Unutrašnji razmak manjih kartica. */
+  --space-5: 20px; /* Ivica ekrana na telefonu; unutrašnji razmak kartice meča. */
+  --space-6: 24px; /* Razmak između sekcija. */
+  --space-8: 32px; /* Ivica sadržaja na računaru. */
+  --space-14: 56px; /* Velike praznine, naslovne zone. */
+  --radius-s: 8px; /* Mali elementi: oznake u gridu, polja na računaru. */
+  --radius-m: 10px; /* Dugmad i polja na računaru. */
+  --radius-l: 14px; /* Dugmad i pločice na telefonu. */
+  --radius-xl: 20px; /* Kartice, posebno kartica meča. */
+  --radius-full: 999px; /* Čipovi, statusne tačke, avatari. */
+  --touch-min: 44px; /* Najmanja dodirna površina. */
+  --button-m: 44px; /* Visina dugmeta na računaru. */
+  --button-l: 56px; /* Visina glavnog dugmeta na telefonu. */
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: Inter, system-ui, sans-serif;
+  --text-display-xl: 800 56px/1 var(--font-display); /* Vreme meča na kartici, veliki brojevi. */
+  --text-display-l: 800 40px/1 var(--font-display); /* Naslov meča i ekrana kapitena, velikim slovima. */
+  --text-display-m: 700 28px/1.05 var(--font-display); /* Naslovi ekrana menadžera i KPI brojevi. */
+  --text-title: 600 18px/24px var(--font-sans); /* Naslovi sekcija i kartica. */
+  --text-body: 400 15px/22px var(--font-sans); /* Osnovni tekst. */
+  --text-body-strong: 600 15px/22px var(--font-sans); /* Imena ekipa i mečeva u listama. */
+  --text-button: 700 16px/20px var(--font-sans); /* Tekst dugmadi. */
+  --text-label: 500 13px/18px var(--font-sans); /* Oznake, čipovi, nadnaslovi. */
+  --text-caption: 400 12px/16px var(--font-sans); /* Najsitniji pomoćni tekst; samo ink ili ink-muted. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.display-m {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.button {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

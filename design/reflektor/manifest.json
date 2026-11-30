@@ -1,0 +1,49 @@
+{
+  "manifestVersion": 3,
+  "name": "Reflektor",
+  "namespace": "Reflektor",
+  "files": [
+    "components/Button/README.md",
+    "components/ListItem/README.md",
+    "components/MatchCard/README.md",
+    "components/SideNav/README.md",
+    "components/StatusBadge/README.md",
+    "components/TextField/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Akcije",
+      "summary": "Dugme za akcije, u tri varijante: glavna (rf-btn--primary), jaka (rf-btn--strong) i sporedna (rf-btn--secondary)."
+    },
+    {
+      "name": "ListItem",
+      "group": "Sadržaj",
+      "summary": "Red u listi sa naslovom, pomoćnim podacima i jednom akcijom desno; za liste ekipa, podsetnika i igrača."
+    },
+    {
+      "name": "MatchCard",
+      "group": "Sadržaj",
+      "summary": "Kartica sledećeg meča na početnoj kapitena: ko igra, kada, gde i šta se od kapitena očekuje."
+    },
+    {
+      "name": "SideNav",
+      "group": "Navigacija",
+      "summary": "Bočni meni menadžerske aplikacije, tamni (nav) u obe teme, sa logom na vrhu i nazivom balona na dnu."
+    },
+    {
+      "name": "StatusBadge",
+      "group": "Status",
+      "summary": "Oznaka statusa meča ili ekipe, uvek sa tekstom, nikad samo bojom."
+    },
+    {
+      "name": "TextField",
+      "group": "Forme",
+      "summary": "Polje forme sa oznakom iznad, pomoćnim tekstom ispod i stanjem greške."
+    }
+  ],
+  "assetGroups": []
+}

@@ -1,0 +1,49 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Reflektor</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 520px; height: 288px; }
+  .accent { fill: var(--accent); }
+  .ink { fill: var(--ink); }
+  .signal { fill: var(--signal); }
+  .muted { fill: var(--surface-muted); }
+  .r-xl { rx: var(--radius-xl); }
+  .r-l { rx: var(--radius-l); }
+  .glyph { fill: var(--on-accent); font-family: var(--font-display); font-weight: 800; }
+  .words { position: absolute; left: var(--space-8); bottom: var(--space-8); max-width: 440px; }
+  .name { margin: 0; font-family: var(--font-display); font-size: 80px; line-height: .92; font-weight: 800; letter-spacing: .01em; color: var(--ink); }
+  .tag { margin: var(--space-2) 0 0 2px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 520 288" width="520" height="288">
+      <!--
+        blocks      accent 192×268 slab bled off the top (the brand, largest) · ink 272×236 bleeding off the right and bottom · signal 56×40 (only ever an alert) · surface-muted 136×40 pill — together ≈40% of 960×288
+        arrangement one tall accent slab with satellites: ink block beside it, signal and muted pill stacked above the ink block, gutters space-4
+        pattern     "distinctive numerals face": one oversized Barlow Condensed "5" (kolo 5, broj na dresu) in on-accent, clipped by the accent slab — the README says big numbers carry the brand
+        scales      gutters space-4 (16), top inset space-4; corners radius-xl on slab and ink block, radius-l on signal, muted pill rx = half its height (20)
+      -->
+      <defs><clipPath id="slab"><rect x="32" y="-20" width="192" height="268" rx="20"/></clipPath></defs>
+      <rect class="accent r-xl" x="32" y="-20" width="192" height="268" rx="20"/>
+      <text class="glyph" x="40" y="300" font-size="360" clip-path="url(#slab)">5</text>
+      <rect class="signal r-l" x="240" y="16" width="56" height="40" rx="14"/>
+      <rect class="muted" x="312" y="16" width="136" height="40" rx="20"/>
+      <rect class="ink r-xl" x="240" y="72" width="296" height="236" rx="20"/>
+    </svg>
+  </div>
+  <div class="words">
+    <p class="name">Reflektor</p>
+    <p class="tag">Lige u balonima, pod svetlima.</p>
+  </div>
+</div>
+</body>
+</html>
