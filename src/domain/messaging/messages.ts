@@ -38,9 +38,15 @@ export function formatMessageSlot(slot: MessageSlot): string {
   return `${formatDateLong(slot.date)} u ${slot.time}, ${slot.courtName}`;
 }
 
+/** `roundNumber` and `leagueName` may list several, e.g. "5, 6" and "Liga A, Liga B". */
 export function renderGroupMessage(
   template: string,
-  values: { roundNumber: number; leagueName: string; deadline: LocalDateTime; link: string },
+  values: {
+    roundNumber: number | string;
+    leagueName: string;
+    deadline: LocalDateTime;
+    link: string;
+  },
 ): string {
   return template
     .replaceAll("{kolo}", String(values.roundNumber))

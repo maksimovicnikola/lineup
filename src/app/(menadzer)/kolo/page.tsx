@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AvailabilityLock } from "@/application/availability";
-import { openRoundBoard, type LeagueOption, type RoundBoard } from "@/application/rounds";
+import { openRoundBoard, type RoundBoard } from "@/application/rounds";
 import { searchParam } from "@/app/_shared/params";
 import { formatDeadline } from "@/domain/messaging/messages";
 import { count, NOUN } from "@/domain/text/plural";
@@ -18,28 +18,10 @@ import {
   remindAvailabilityAction,
   remindAvailabilityAllAction,
 } from "../_actions/round";
+import { LeagueTabs, roundHref } from "./LeagueTabs";
 import { RoundBoardView } from "./RoundBoardView";
 
 export const metadata: Metadata = { title: "Kolo · LineUp" };
-
-const roundHref = (leagueId: string, number?: number) =>
-  number ? `/kolo?liga=${leagueId}&kolo=${number}` : `/kolo?liga=${leagueId}`;
-
-function LeagueTabs({ leagues, current }: { leagues: LeagueOption[]; current: string }) {
-  return (
-    <nav className="lu-tabs" aria-label="Lige">
-      {leagues.map((league) => (
-        <Link
-          key={league.id}
-          href={roundHref(league.id)}
-          aria-current={league.id === current ? "page" : undefined}
-        >
-          {league.name}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 function MissingAvailability({
   roundId,
