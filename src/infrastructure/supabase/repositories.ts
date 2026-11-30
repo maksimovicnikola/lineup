@@ -12,9 +12,9 @@ import type {
   VenueRepository,
 } from "@/application/ports";
 import type { LineupClient } from "./client";
-import type { Json } from "./database.types";
 import {
   matchRow,
+  settingsJson,
   toCourt,
   toEvent,
   toLeague,
@@ -44,7 +44,7 @@ function venues(db: LineupClient): VenueRepository {
           .update({
             name: patch.name,
             city: patch.city,
-            settings: patch.settings as NonNullable<Json> | undefined,
+            settings: patch.settings && settingsJson(patch.settings),
             settings_saved_at: patch.settingsSavedAt,
             setup_completed: patch.setupCompleted,
           })
@@ -388,7 +388,7 @@ function events(db: LineupClient): MatchEventRepository {
               match_id: matchId,
               actor: entry.actor,
               type,
-              payload: payload as NonNullable<Json>,
+              payload,
               channel: entry.channel,
             };
           }),

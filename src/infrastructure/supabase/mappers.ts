@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   Actor,
   Court,
@@ -11,16 +12,72 @@ import type {
   Team,
   Venue,
 } from "@/application/ports";
-import type { Position } from "@/domain/players/free-player";
+import type { MatchStatus, Side } from "@/domain/matches/match";
+import { POSITIONS } from "@/domain/players/free-player";
 import type { SlotRef } from "@/domain/scheduling/slots";
-import type { Weekday } from "@/domain/time/calendar";
+import { WEEKDAYS } from "@/domain/time/calendar";
 import { DEFAULT_SETTINGS, type VenueSettings } from "@/domain/venue/venue-settings";
 import type { Json, Tables, TablesInsert } from "./database.types";
 
-function toSettings(value: Json): VenueSettings {
-  const stored = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-  return { ...DEFAULT_SETTINGS, ...(stored as Partial<VenueSettings>) };
+/** The values the CHECK constraints in the migrations allow. */
+const MATCH_STATUSES: readonly MatchStatus[] = [
+  "draft",
+  "pending",
+  "confirmed",
+  "reschedule_proposed",
+  "needs_decision",
+  "late_cancelled",
+  "cancelled",
+  "postponed",
+];
+const SIDES: readonly Side[] = ["home", "away"];
+const ACTORS: readonly Actor[] = ["manager", ...SIDES, "system"];
+
+/** Narrows a checked column to the domain type; a value outside it means the two have drifted. */
+function oneOf<T extends string | number>(
+  values: readonly T[],
+  value: string | number,
+  column: string,
+): T {
+  const known = values.find((candidate) => candidate === value);
+  if (known === undefined) throw new Error(`Neočekivana vrednost u koloni ${column}: ${value}`);
+  return known;
 }
+
+const sideOf = (value: string | null, column: string) =>
+  value === null ? null : oneOf(SIDES, value, column);
+
+const isRecord = (value: Json): value is { [key: string]: Json | undefined } =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const weekday = z.literal(WEEKDAYS);
+const settingsShape = {
+  weekdays: z.array(weekday),
+  firstTime: z.string(),
+  lastTime: z.string(),
+  matchMinutes: z.number(),
+  lockWeekday: weekday,
+  lockTime: z.string(),
+  confirmWeekday: weekday,
+  confirmTime: z.string(),
+  reminderHoursBeforeDeadline: z.number(),
+  freeCancellationHours: z.number(),
+  groupMessageTemplate: z.string(),
+} satisfies Record<keyof VenueSettings, z.ZodType>;
+/** Settings saved before a field existed fall back to its default; a wrong type is refused. */
+const storedSettings = z.object(settingsShape).partial() satisfies z.ZodType<
+  Partial<VenueSettings>
+>;
+
+function toSettings(value: Json): VenueSettings {
+  return { ...DEFAULT_SETTINGS, ...storedSettings.parse(value) };
+}
+
+/** jsonb takes mutable arrays; the domain keeps them readonly. */
+export const settingsJson = (settings: VenueSettings) => ({
+  ...settings,
+  weekdays: [...settings.weekdays],
+});
 
 export const toVenue = (row: Tables<"venues">): Venue => ({
   id: row.id,
@@ -83,12 +140,12 @@ export const toMatch = (row: Tables<"matches">): MatchRecord => ({
   homeTeamId: row.home_team_id,
   awayTeamId: row.away_team_id,
   slot: slotOf(row.slot_date, row.slot_time, row.court_id),
-  status: row.status as MatchRecord["status"],
+  status: oneOf(MATCH_STATUSES, row.status, "status"),
   confirmedHome: row.confirmed_home,
   confirmedAway: row.confirmed_away,
   proposedSlot: slotOf(row.proposed_date, row.proposed_time, row.proposed_court_id),
-  proposedBy: row.proposed_by as MatchRecord["proposedBy"],
-  cancelledBy: row.cancelled_by as MatchRecord["cancelledBy"],
+  proposedBy: sideOf(row.proposed_by, "proposed_by"),
+  cancelledBy: sideOf(row.cancelled_by, "cancelled_by"),
   depositUsed: row.deposit_used,
   homePlayerId: row.home_player_id,
   awayPlayerId: row.away_player_id,
@@ -123,8 +180,8 @@ export const toPlayer = (row: Tables<"free_players">): Player => ({
   venueId: row.venue_id,
   name: row.name,
   phone: row.phone,
-  position: row.position as Position,
-  weekdays: row.weekdays as Weekday[],
+  position: oneOf(POSITIONS, row.position, "position"),
+  weekdays: row.weekdays.map((day) => oneOf(WEEKDAYS, day, "weekdays")),
   active: row.active,
   linkVersion: row.link_version,
   createdAt: row.created_at,
@@ -146,9 +203,9 @@ export const toEvent = (row: Tables<"match_events">): MatchEventRecord => ({
   id: row.id,
   venueId: row.venue_id,
   matchId: row.match_id,
-  actor: row.actor as Actor,
+  actor: oneOf(ACTORS, row.actor, "actor"),
   type: row.type,
-  payload: (row.payload ?? {}) as Record<string, unknown>,
+  payload: isRecord(row.payload) ? row.payload : {},
   channel: row.channel,
   createdAt: row.created_at,
 });
