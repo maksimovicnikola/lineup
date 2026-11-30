@@ -8,6 +8,8 @@ alwaysApply: true
 - Radi na zasebnoj grani, nikad direktno na `master`. Sopstvenu granu smeš da pushuješ i da za nju otvoriš PR; `master` menja samo korisnik ili merge PR-a.
 - Mali commit-ovi, jedna logička promena po commit-u, jasna poruka.
 - Pre izveštaja da je zadatak gotov pokreni `pnpm lint`, `pnpm typecheck` i `pnpm test` i prijavi rezultat; ako skripta još ne postoji, reci to umesto da je preskočiš.
+- Kada menjaš repozitorijume, migracije ili RLS, pokreni i `pnpm test:integration` (traži `pnpm db:start`).
+- Za ručnu proveru ekrana: `pnpm db:reset && pnpm db:seed`, pa `pnpm dev`; demo menadžer je `menadzer@lineup.test` / `lineup-demo-2026`, a seed ispisuje linkove kapitena i igrača.
 - Koristi samo pnpm (ne npm/yarn).
 - Ne menjaj izvorna dokumenta (`docs/`, osim `docs/decisions.md`) ni Reflektor (`design/reflektor/`, `design/wireframes/`) osim ako korisnik to izričito traži. Ako se dokumenta međusobno kose ili nešto fali, prijavi, ne popravljaj u tišini.
 - Odluke donosi sam po najboljoj praksi i upiši ih u `docs/decisions.md`; ne čekaj potvrdu (vidi „Autonomni rad“ u `AGENTS.md`).

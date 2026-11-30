@@ -2,19 +2,52 @@
 
 Aplikacija za menadžere fudbalskih balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni i slobodni igrači odgovaraju preko ličnog linka, bez naloga i instalacije; obaveštenja idu kanalom koji već koriste (u pilotu Viber).
 
-## Stanje repoa
-
-Kod aplikacije još ne postoji. Repo trenutno sadrži proizvodna dokumenta, dizajn sistem i konfiguraciju za Cursor.
-
 ## Stack
 
 TypeScript, Next.js 16 (App Router), React 19, običan CSS preko Reflektor tokena, Lucide ikone, Supabase (Auth + RLS), Vitest, pnpm. Jedna aplikacija.
 
-## Sadržaj
+## Pokretanje lokalno
 
-| Putanja                       | Šta je                                                     |
-| ----------------------------- | ---------------------------------------------------------- |
-| `docs/`                       | Product brief i UX mapa sa korisničkim tokovima            |
-| `design/reflektor/`           | Reflektor dizajn sistem: tokeni, komponente, specifikacije |
-| `design/wireframes/`          | Wireframe-ovi svih ekrana kao PNG i TXT, sa indeksom       |
-| `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor)                   |
+Potrebni su Node 24 (`.nvmrc`), pnpm 10 i Docker.
+
+```bash
+pnpm install
+pnpm db:start            # lokalni Supabase; ključeve ispisuje `pnpm exec supabase status`
+cp .env.example .env.local   # upiši ključeve i LINK_SECRET (bar 32 nasumična znaka)
+pnpm db:reset            # migracije
+pnpm db:seed             # demo balon „Balon Liman“ sa 4 lige i tekućim kolom
+pnpm dev                 # http://localhost:3000
+```
+
+Demo menadžer posle `pnpm db:seed`: `menadzer@lineup.test` / `lineup-demo-2026`. Seed ispisuje i primer linkova za kapitena i slobodnog igrača.
+
+Novi balon sa praznom postavkom: `pnpm manager:create <email> <lozinka> "<naziv balona>" <slug>`.
+
+## Provere
+
+| Komanda                 | Šta radi                                               |
+| ----------------------- | ------------------------------------------------------ |
+| `pnpm lint`             | ESLint, uključujući pravila o smeru zavisnosti slojeva |
+| `pnpm typecheck`        | TypeScript strict                                      |
+| `pnpm test`             | Unit i komponentni testovi (Vitest)                    |
+| `pnpm test:integration` | Repozitorijumi i RLS nad lokalnim Supabase-om          |
+| `pnpm format:check`     | Prettier                                               |
+| `pnpm build`            | Produkcijski build                                     |
+
+CI (GitHub Actions) pokreće sve navedeno na svaki PR.
+
+## Struktura
+
+| Putanja                       | Šta je                                                        |
+| ----------------------------- | ------------------------------------------------------------- |
+| `src/domain/`                 | Čist domen: parovi, dodela termina, pravila meča, poruke      |
+| `src/application/`            | Use case-ovi i portovi (repozitorijumi, kanal, linkovi, sat)  |
+| `src/infrastructure/`         | Supabase, Excel, Viber, HMAC linkovi                          |
+| `src/server/`                 | Composition root i server akcije (samo server)                |
+| `src/ui/`                     | Reflektor React komponente                                    |
+| `src/app/`                    | Rute: menadžer, `/k/` kapiten, `/i/` i `/prijava/` igrač      |
+| `supabase/`                   | Konfiguracija i migracije                                     |
+| `scripts/`                    | Seed i otvaranje novog menadžera                              |
+| `docs/`                       | Product brief, UX mapa i dnevnik odluka (`docs/decisions.md`) |
+| `design/`                     | Reflektor dizajn sistem i wireframe-ovi                       |
+| `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor)                      |
