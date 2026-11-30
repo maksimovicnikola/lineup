@@ -1,0 +1,100 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+Liga A · 8–10. decembar
+KOLO 5
+Napravi predlog ponovo
+Odobri i pošalji
+Liga A
+Liga B
+Liga C
+Liga D
+8/9
+mečeva raspoređeno
+1
+meč bez zajedničkog termina
+18/18
+ekipa unelo dostupnost
+TERMIN
+TEREN 1
+TEREN 2
+TEREN 3
+UTORAK, 8. DEC
+19:00
+Liman Kings – Grbavica 021
+Liga A
+Liga B
+Liga C
+20:00
+Liga B
+Liga D
+Novo Naselje – Adice
+Liga A
+21:00
+Liga C
+Detelinara – Telep FC
+Liga A
+Slobodno
+22:00
+Slobodno
+Liga D
+Slobodno
+SREDA, 9. DEC
+19:00
+Liga B
+Podbara – Satelit
+Liga A
+Liga C
+20:00
+Liga D
+Liga B
+Slobodno
+21:00
+Salajka – Rotkvarija
+Liga A
+Slobodno
+Liga C
+22:00
+Slobodno
+Slobodno
+Klisa – Veternik
+Liga A
+ČETVRTAK, 10. DEC
+19:00
+Liga C
+Liga D
+Liga B
+20:00
+Slobodno
+Sajlovo – Kamenica
+Liga A
+Liga D
+21:00
+Bistrica – Petrovaradin
+Liga A
+Liga B
+Slobodno
+22:00
+Slobodno
+Slobodno
+Slobodno
+
+Prevucite meč na drugi termin. Ako ekipa tada ne može, upozorenje se prikazuje odmah.
+
+Traži odluku
+Futog Old Boys – Avijatičarsko
+Nemaju nijedan zajednički termin u ovom kolu.
+Zameni protivnike
+Preporuka
+Futog Old Boys – Klisa i Avijatičarsko – Veternik. Oba para imaju zajednički termin.
+Postavi termin ručno
+Vi birate slobodan termin, kapiteni ga potvrđuju.
+Prebaci u sledeće kolo
+Meč se dodaje rasporedu kola 6.
+Posle slanja kapiteni potvrđuju preko svog linka. Status svakog meča pratite na Pregledu.

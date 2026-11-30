@@ -1,0 +1,52 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+Liga A · 18 ekipa
+EKIPE I KAPITENI
+Uvezi iz Excela
+Dodaj ekipu
+Pretraga
+Liga
+Liga A
+Liga B
+Liga C
+Liga D
+Sve lige
+Dostupnost
+Sve ekipe
+Nije uneta
+EKIPA	LIGA	KAPITEN	DOSTUPNOST	LIČNI LINK KAPITENA
+Detelinara	Liga A	Nikola K.
+065 777 8899
+	
+Uneta	Kopiraj link Novi link
+Telep FC	Liga A	Dušan P.
+064 222 3344
+	
+Uneta	Kopiraj link Novi link
+Adice	Liga A	Miloš R.
+061 909 1010
+	Nije uneta	Kopiraj link Novi link
+Kamenica	Liga A	Luka T.
+063 404 5050
+	Nije uneta	Kopiraj link Novi link
+Salajka	Liga A	Vuk J.
+060 111 2233
+	
+Uneta	Kopiraj link Novi link
+Rotkvarija	Liga A	Filip D.
+064 878 9090
+	
+Uneta	Kopiraj link Novi link
+Futog Old Boys	Liga A	Zoran B.
+062 515 6161
+	
+Uneta	Kopiraj link Novi link
+
+„Novi link“ odmah gasi stari. Koristite ga kada link dođe do pogrešne osobe ili kada ekipa promeni kapitena.

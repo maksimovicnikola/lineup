@@ -1,0 +1,44 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+Sezona jesen 2026 · 4 lige · 72 ekipe
+LIGE
+Nova liga
+LIGA A
+18 ekipa · jedan krug
+Traži odluku
+5
+od 17 kola
+1 meč bez zajedničkog termina
+Otvori kolo 5
+Ekipe
+LIGA B
+18 ekipa · jedan krug
+Čeka potvrde
+5
+od 17 kola
+4 kapitena još nisu potvrdila
+Otvori kolo 5
+Ekipe
+LIGA C
+20 ekipa · jedan krug
+Kasno otkazivanje
+5
+od 19 kola
+Futog 2 je otkazao meč u utorak
+Otvori kolo 5
+Ekipe
+LIGA D
+16 ekipa · jedan krug
+Sve potvrđeno
+5
+od 15 kola
+Svih 8 mečeva je potvrđeno
+Otvori kolo 5
+Ekipe

@@ -1,0 +1,44 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+[NAZIV BALONA]
+PODEŠAVANJA
+Sačuvaj izmene
+Tereni
+3 terena u balonu
+Teren 1
+Teren 2
+Teren 3
+Termini
+Kada se igraju ligaški mečevi
+Dani
+Pon
+Uto
+Sre
+Čet
+Pet
+Sub
+Ned
+Prvi termin
+Poslednji termin
+Trajanje meča
+Rokovi
+Pravila koja aplikacija sama primenjuje
+Zaključavanje dostupnosti
+Posle toga algoritam pravi kolo.
+Rok za potvrdu meča
+Između zaključavanja i prvog meča mora da ostane bar 48 h.
+Podsetnik ako nema potvrde
+Pojavljuje se na Pregledu sa dugmetom za Viber.
+Otkazivanje bez troška
+Kasnije otkazivanje zadržava depozit ekipe.
+Poruka za Viber grupu
+Tekst koji kopirate kada otvorite novo kolo
+Šablon poruke
+Broj kola i rok se popunjavaju sami.

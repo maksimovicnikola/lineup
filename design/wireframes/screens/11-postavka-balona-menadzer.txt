@@ -1,0 +1,39 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+Postavka balona · korak 5 od 6
+EKIPE
+Balon
+Tereni
+Termini
+Lige
+5
+Ekipe
+6
+Kraj
+ekipe-jesen.xlsx · 72 ekipe
+Kolone: ekipa, liga, kapiten, telefon. Možete i da prevučete novi fajl.
+Zameni fajl
+Dodaj ekipu ručno
+70 u redu
+2 za ispravku
+Ekipe sa greškom se ne čuvaju dok ih ne ispravite.
+EKIPA	LIGA	KAPITEN	TELEFON	PROVERA
+Liman Kings	Liga A	Petar M.	064 123 4567	
+U redu
+Grbavica 021	Liga A	Ivan S.	063 555 1212	
+U redu
+Detelinara	Liga A	Nikola K.	065 777 8899	
+U redu
+Telep FC	Liga A	—	—	Nema kapitena
+Adice	Liga A	Miloš R.	064 123 4567	Isti telefon kao Liman Kings
+Novo Naselje	Liga A	Stefan V.	062 333 4455	
+U redu
+Nazad: Lige
+Nastavi: Kraj

@@ -1,0 +1,17 @@
+[NAZIV]
+IGRAJ KAD GOD NEKOME FALI IGRAČ
+
+Prijavi se kao slobodan igrač u balonu [NAZIV BALONA]. Kapiteni ti se javljaju na Viber.
+
+Ime i prezime
+Broj telefona (Viber)
+Pozicija
+Golman
+Polje
+Oba
+Kada možeš
+Utorak
+Sreda
+Četvrtak
+Slažem se da moj broj telefona, ocene i komentari budu vidljivi menadžeru i kapitenima ovog balona.
+Prijavi se

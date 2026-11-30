@@ -1,0 +1,53 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+Ponedeljak, 7. decembar
+KOLO 5 · SVE LIGE
+27
+potvrđenih mečeva
+7
+čeka potvrdu
+2
+traži vašu akciju
+36
+mečeva ukupno
+Traži vašu akciju
+Novi predlog termina · Liga A
+Salajka – Rotkvarija
+Salajka ne može u sredu u 21:00 i predlaže četvrtak, 10. dec u 22:00, teren 3. Rotkvarija još ne zna za predlog.
+Javi Rotkvariji na Viber
+Detalji
+Kasno otkazivanje · Liga C
+Sajlovo B – Futog 2
+Futog 2 je otkazao 18 h pre meča, depozit se zadržava. Termin utorak, 8. dec u 20:00, teren 1, ostaje prazan.
+Popuni termin
+Označi depozit iskorišćen
+Čeka potvrdu · rok danas u 20:00
+Podseti sve
+Detelinara
+Liga A · protiv Telep FC · uto 21:00
+Podseti na Viber
+Adice
+Liga A · protiv Novo Naselje · uto 20:00
+Podseti na Viber
+Kamenica
+Liga A · protiv Sajlovo · čet 20:00
+Podseti na Viber
+Rumenka
+Liga B · protiv Kać · sre 20:00
+Podseti na Viber
+Bukovac
+Liga B · protiv Ledinci · uto 19:00
+Podseti na Viber
+Čenej
+Liga D · protiv Kovilj · čet 19:00
+Podseti na Viber
+Stepanovićevo
+Liga D · protiv Budisava · sre 19:00
+Podseti na Viber

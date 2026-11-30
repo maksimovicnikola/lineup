@@ -1,0 +1,26 @@
+[NAZIV]
+Pregled
+Kolo
+Lige
+Ekipe i kapiteni
+Slobodni igrači
+Podešavanja
+[NAZIV BALONA]
+Menadžer
+24 igrača · 9 golmana
+SLOBODNI IGRAČI
+Dodaj igrača
+IGRAČ	POZICIJA	MOŽE	OCENA	POSLEDNJI KOMENTAR	
+AKCIJE
+
+Marko J.	Golman	uto, čet	4,6 (12)	„Siguran na liniji, dolazi na vreme.“ – kapiten Adica	Piši na Viber Sakrij komentar
+Nenad P.	Golman	uto, sre, čet	4,2 (5)	„Dobar, malo slabiji u izlascima.“ – kapiten Klise	Piši na Viber Sakrij komentar
+Aleksa M.	Polje	sre	4,8 (9)	„Odličan, pomogao nam da dobijemo.“ – kapiten Salajke	Piši na Viber Sakrij komentar
+Stefan Đ.	Golman	čet	— (0)	Još bez ocena	Piši na Viber
+Link za prijavu
+[QR KOD]
+
+Odštampajte QR kod i okačite ga u balonu. Igrači se prijavljuju sami, sa saglasnošću za deljenje broja.
+
+Kopiraj link
+Preuzmi QR
