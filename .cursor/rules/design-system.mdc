@@ -11,6 +11,7 @@ alwaysApply: false
 - Ne dodavaj senke ni gradijente (sistem je ravan). Svetla i tamna tema idu preko `data-theme`, ne preko posebnih boja.
 - `--accent` samo kao pozadina jedne glavne akcije po ekranu, nikad kao tekst na svetloj podlozi. `--signal` (stanje koje traži akciju) i `--danger` (greška u formi) se ne mešaju.
 - Status uvek sa tekstom ili ikonom, nikad samo bojom. Dodirne površine najmanje `--touch-min` (44px); glavno dugme na telefonu `--button-l` (56px).
+- Ikone samo iz Lucide-a (`lucide-react`), potez 2px; ikona bez teksta ima `aria-label`. Logo je tekst `LINEUP` (Barlow Condensed 800) dok ne postoji pravi.
 - Koristi postojeće komponente i njihove CSS klase (`rf-*`): Button, ListItem, MatchCard, SideNav, StatusBadge, TextField. Pre pisanja nove komponente pročitaj njen README i specifikaciju.
 
 Putanje:

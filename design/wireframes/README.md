@@ -28,10 +28,12 @@ Elementi bez Reflektor komponente (grade se samo od tokena, po uzoru na PNG): KP
 
 - Raspored, hijerarhija i tekstovi idu po wireframe-u; boje, fontovi, razmaci i zaobljenja isključivo iz Reflektor tokena, nikad očitani sa slike.
 - Imena ekipa, brojevi i datumi na wireframe-ovima su primer podataka, ne konstante.
+- `[NAZIV]` na wireframe-ovima je logo: piše se `LINEUP` (vidi Reflektor, Logo). `[NAZIV BALONA]` je naziv balona iz podešavanja.
+- Ikone su iz Lucide-a (`lucide-react`).
 - Kanal je u pilotu samo Viber, kao na wireframe-ovima; naziv kanala u kodu dolazi iz jednog mesta da bi se kasnije dodali drugi kanali.
 - Kada se wireframe razlikuje od UX mape ili Reflektora, prednost imaju UX mapa i Reflektor; razliku prijavi korisniku.
 
 ## Poznata odstupanja od UX mape i Reflektora
 
 - Svima se obraćamo sa „vi“, a pojedini ekrani koriste „ti“: „Potvrdi do ponedeljka…“ (03), „Čeka se tvoja potvrda“ (08), „Piši onako kako bi mu rekao uživo“ (09), „Prijavi se“, „Kapiteni ti se javljaju“, „Kada možeš“ (07), „Odjavi se sa liste“ (10). Pri implementaciji prevedi u „vi“.
-- UX mapa pominje 14 ekrana, wireframe-ova ima 15 (dijagram mape nije u md fajlu, pa ne može da se proveri koji je višak).
+- UX mapa ima 14 ekrana, wireframe-ova je 15: „Kapiten · ocena igrača“ (09) nije u mapi ekrana, ali je opisan u Toku 4 (korak 5). Ekran „Otkazivanje“ iz mape je wireframe „Kapiten · novi termin“ (05). Odluka o mapi ostavljena za kasnije.

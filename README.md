@@ -8,7 +8,7 @@ Kod aplikacije još ne postoji. Repo trenutno sadrži proizvodna dokumenta, diza
 
 ## Stack
 
-TypeScript, Next.js 16 (App Router), React 19, običan CSS preko Reflektor tokena, Supabase (Auth + RLS), Vitest, pnpm. Jedna aplikacija.
+TypeScript, Next.js 16 (App Router), React 19, običan CSS preko Reflektor tokena, Lucide ikone, Supabase (Auth + RLS), Vitest, pnpm. Jedna aplikacija.
 
 ## Sadržaj
 

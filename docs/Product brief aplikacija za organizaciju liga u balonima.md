@@ -79,7 +79,18 @@ Arhitektura treba od početka da podrži više balona, iako MVP ima samo jedan. 
 
 Raspored se pravi unapred iz dostupnosti ekipa, pa se pregovara samo kada neko otkaže ili par nema zajednički termin.
 
-&#91;embedded content: tok jednog kola · 5 koraka, 1 odluka\]
+**Pregovara se samo kada kapiten otkaže termin** ([original](diagrams/tok-jednog-kola.png))
+
+```mermaid
+flowchart LR
+  A[Kapiteni unesu dostupnost] --> B[Algoritam pravi kolo]
+  B --> C[Menadžer odobrava kolo]
+  C --> D[Kapiteni potvrđuju termin]
+  D --> E{Oba potvrdila?}
+  E -- da --> F[Meč zakazan]
+  E -- ne --> G[Predlog alternative: termin ili protivnik]
+  G -- ponovo na potvrdu --> D
+```
 
 Kapiten koji ne odgovori do roka dobija podsetnik; posle drugog roka meč ide menadžeru na ručnu odluku.
 
@@ -171,6 +182,15 @@ Najrizičnija pretpostavka je da će kapiteni odgovarati preko linka umesto da p
 
 Predlog: pilot počinje u 11. nedelji sa jednom ligom i širi se na sve četiri tek kada kapiteni prihvate link.
 
-&#91;embedded content: plan do pilota · 6 faza, 3 kapije\]
+**Pilot kreće u 11. nedelji, posle testa na pravim podacima** ([original](diagrams/plan-do-pilota.png))
+
+| Nedelja | Faza | Sadržaj | Kapija posle faze |
+| --- | --- | --- | --- |
+| 1 | Istraživanje | Razgovor sa menadžerom, finalni brief i MVP scope | Brief potvrđen |
+| 2–3 | Dizajn | UX tokovi, wireframe, brending, design system; zahtev Viberu za bota | |
+| 4–9 | Razvoj MVP-a | Postavka lige, dostupnost, algoritam, potvrde, menadžerski panel | |
+| 10 | Test | Raspored na podacima prošle sezone, zajedno sa menadžerom | Menadžer prihvata raspored |
+| 11 | Pilot: jedna liga | Prvo kolo uživo, merenje odgovora kapitena | 80% kapitena odgovara preko linka |
+| 12+ | Pilot: sve lige | Sve četiri lige, dva meseca do odluke o plaćanju | |
 
 Plan računa sa oko 20 sati nedeljno. Razvoj je najrizičniji deo; ako kasni, prvo se odlože stavke sa prioritetom Treba i Proveriti iz MVP scope-a.

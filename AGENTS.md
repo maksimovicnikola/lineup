@@ -2,12 +2,13 @@
 
 ## Šta je proizvod
 
-LineUp je aplikacija za menadžere fudbalskih balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni i slobodni igrači ne instaliraju ništa: odgovaraju preko ličnog linka sa tokenom (bez naloga), a obaveštenja idu kanalom koji već koriste. U pilotu je to Viber, ali je kanal zamenljiv (WhatsApp, SMS, web push, AI asistent) preko apstrakcije kanala, bez promene logike rasporeda. Pilot je jedan balon u Novom Sadu (3 terena, 60–80 ekipa, ~4 lige); arhitektura od početka podržava više balona (tenant). Kupac je menadžer (računar), kapiten radi na telefonu (jedan tap).
+LineUp (logo još ne postoji; privremeno tekst `LINEUP`) je aplikacija za menadžere fudbalskih balona koja sama pravi raspored ligaških mečeva prema dostupnosti ekipa i vodi dogovor sa kapitenima. Kapiteni i slobodni igrači ne instaliraju ništa: odgovaraju preko ličnog linka sa tokenom (bez naloga), a obaveštenja idu kanalom koji već koriste. U pilotu je to Viber, ali je kanal zamenljiv (WhatsApp, SMS, web push, AI asistent) preko apstrakcije kanala, bez promene logike rasporeda. Pilot je jedan balon u Novom Sadu (3 terena, 60–80 ekipa, ~4 lige); arhitektura od početka podržava više balona (tenant). Kupac je menadžer (računar), kapiten radi na telefonu (jedan tap).
 
 ## Stack
 
 - TypeScript (strict), Next.js 16 App Router, React 19
 - Običan CSS preko Reflektor tokena (CSS varijable), bez CSS framework-a
+- Ikone: Lucide (`lucide-react`)
 - Supabase (Auth + RLS)
 - Vitest za testove, pnpm kao package manager
 - Jedna aplikacija za sada (bez monorepoa)
@@ -18,6 +19,7 @@ Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i diza
 
 | Šta | Putanja |
 | --- | --- |
+| Dijagrami iz briefa i UX mape (originalni screenshot-ovi; u dokumentima su kao Mermaid i tabele) | `docs/diagrams/` |
 | Product brief (problem, MVP scope, logika rasporeda, apstrakcija kanala, pravila) | [docs/Product brief aplikacija za organizaciju liga u balonima.md](<docs/Product brief aplikacija za organizaciju liga u balonima.md>) |
 | UX mapa ekrana i 4 korisnička toka (postavka, kolo, kapiten, slobodni igrač) | [docs/UX mapa ekrana i korisnički tokovi.md](<docs/UX mapa ekrana i korisnički tokovi.md>) |
 | Reflektor: principi, ton, boje, tipografija | [design/reflektor/README.md](design/reflektor/README.md) |
@@ -36,6 +38,5 @@ Detaljna pravila su u `.cursor/rules/`: `product.mdc`, `design-system.mdc`, `arc
 
 - Za zadatak koji dira ekran ili tok, prvo pročitaj relevantan deo UX mape i briefa.
 - Dokumenta, `design/reflektor/` i `design/wireframes/` su izvor istine; ne menjaj ih bez izričitog zahteva. Fajlovi `design/reflektor/api/**` i `manifest.json` su generisani iz dizajn alata.
-- Dijagrami u dokumentima (mapa ekrana, tokovi, plan) nisu u md fajlovima; za njih koristi tekst tokova i wireframe-ove.
 - UI tekst je na srpskom (latinica): svima „vi“ (menadžer, kapiteni, slobodni igrači); oblici po rodu su dozvoljeni.
 - Kanal je u pilotu samo Viber i UI tekstovi ga tako navode; jezgro ipak ide kroz apstrakciju kanala da bi se kasnije dodali drugi.

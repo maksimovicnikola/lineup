@@ -2,7 +2,7 @@
 
 Reflektor je vizuelni sistem aplikacije za organizaciju liga u fudbalskim balonima. Slika je večernji meč pod svetlima balona: mirna tamna ili kredasta osnova i jedna jarka limeta koja pokazuje šta je sledeći korak. Isti sistem služi menadžeru balona (računar, uglavnom svetla tema) i kapitenima i slobodnim igračima (telefon, uglavnom tamna tema).
 
-Ime proizvoda još nije izabrano. Do tada se na mestu logotipa koristi tekst `[NAZIV]` u fontu Barlow Condensed (vidi Logo).
+Ime proizvoda je **LineUp**. Logo još ne postoji, pa se na njegovom mestu koristi tekst `LINEUP` u fontu Barlow Condensed (vidi Logo).
 
 ## Principi
 
@@ -40,7 +40,7 @@ Tokeni postoje za svetlu i tamnu temu. Aplikacija podrazumevano prati podešavan
 
 Pravila koja ne smeju da se prekrše:
 
-- **`accent` nikad kao tekst na svetloj podlozi**: kontrast je ispod 1.5:1. Na svetloj temi logo `[NAZIV]` dobija `nav` podlogu.
+- **`accent` nikad kao tekst na svetloj podlozi**: kontrast je ispod 1.5:1. Na svetloj temi logo `LINEUP` dobija `nav` podlogu.
 - `signal` i `danger` nisu isto: `signal` je stanje meča koje traži akciju menadžera, `danger` je greška korisnika.
 - Svi parovi teksta i podloge prolaze WCAG AA (4.5:1), ivice kontrola i ikone bar 3:1.
 
@@ -61,11 +61,11 @@ Pravila koja ne smeju da se prekrše:
 
 ## Ikonografija
 
-Linijske ikone, potez 2px, zaobljeni krajevi, mreža 24 × 24. Boja ikone prati tekst pored nje (`ink`, `ink-muted` ili `on-accent`). Ikona bez teksta ima `aria-label`. Bez emodžija i ilustrovanih ikona.
+Set ikona je [Lucide](https://lucide.dev) (`lucide-react`), sa podrazumevanim podešavanjima: linijske ikone, potez 2px, zaobljeni krajevi, mreža 24 × 24. Ne mešati sa drugim setovima; ako ikona ne postoji u Lucide-u, pitati pre crtanja sopstvene. Boja ikone prati tekst pored nje (`ink`, `ink-muted` ili `on-accent`). Ikona bez teksta ima `aria-label`. Bez emodžija i ilustrovanih ikona.
 
 ## Logo
 
-Logo još ne postoji. Do izbora imena koristi se tekst `[NAZIV]` u Barlow Condensed 800, sa blago proširenim razmakom slova: u tamnoj temi limeta na `bg`, u svetloj temi limeta na `nav` pločici. Ne crtati privremene znakove.
+Logo još ne postoji. Do tada se koristi tekst `LINEUP` u Barlow Condensed 800, sa blago proširenim razmakom slova: u tamnoj temi limeta na `bg`, u svetloj temi limeta na `nav` pločici. Ne crtati privremene znakove.
 
 ## Komponente
 

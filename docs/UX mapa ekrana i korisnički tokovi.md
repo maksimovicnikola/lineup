@@ -8,7 +8,17 @@ Mapa ekrana i četiri ključna toka koji su ulaz za wireframe-ove u Claude Desig
 
 Proizvod ima tri ulaza, a samo menadžer ima pravu aplikaciju; kapiten i slobodni igrač dolaze preko linka.
 
-&#91;embedded content: mapa ekrana · 3 dela, 14 ekrana\]
+**Menadžer upravlja balonom, kapiteni i igrači samo odgovaraju preko linka** ([original](diagrams/mapa-ekrana.png))
+
+| Menadžer (web, računar · 7 ekrana) | Kapiten (link, telefon · 5 ekrana) | Slobodni igrač (link ili QR, telefon · 2 ekrana) |
+| --- | --- | --- |
+| Postavka balona | Početna: sledeći meč | Prijava |
+| Pregled | Dostupnost | Moje ocene i komentari |
+| Kolo | Otkazivanje | |
+| Lige | Fali igrač | |
+| Ekipe i kapiteni | Raspored ekipe | |
+| Slobodni igrači | | |
+| Podešavanja | | |
 
 Wireframe-ovi kreću od ekrana Kolo i Početna kapitena, jer se na njima dešava najviše posla.
 
@@ -59,7 +69,19 @@ Ovo je ekran na kome menadžer štedi najviše vremena: od klika do poslatog kol
 
 Kapiten koji je već uneo dostupnost potvrđuje meč jednim tapom; dostupnost se unosi samo prvi put i kada se promeni.
 
-&#91;embedded content: tok kapitena · 8 koraka, 1 odluka\]
+**Kapiten potvrđuje meč jednim tapom** ([original](diagrams/tok-kapitena.png))
+
+```mermaid
+flowchart TD
+  A[Otvara link] --> B{Prvi put?}
+  B -- da --> C[Unos dostupnosti]
+  B -- ne --> D[Početna: sledeći meč]
+  C --> D
+  D -- Potvrđujem --> E[Potvrđeno, čeka protivnika]
+  D -- Ne možemo --> F[Izbor alternative]
+  F -- izabran termin --> G[Poslato drugoj ekipi na potvrdu]
+  F -- nijedna ne odgovara --> H[Ide menadžeru na odluku]
+```
 
 Kada kapiten izabere alternativu, menadžer odmah dobija upozorenje na pregledu i jednim tapom šalje drugom kapitenu poruku sa gotovim tekstom i linkom (u pilotu kroz Viber chat). Kapiteni ne komuniciraju međusobno. Alternative se nude samo u terminima u kojima je i druga ekipa prijavila dostupnost, pa bi ovakvih izuzetaka trebalo da bude malo. Kada se uključi automatski kanal (Viber bot, WhatsApp, push), on preuzima ovo obaveštavanje bez promene toka.
 
