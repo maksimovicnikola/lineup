@@ -13,12 +13,12 @@ Ime proizvoda još nije izabrano. Do tada se na mestu logotipa koristi tekst `[N
 
 ## Sadržaj i ton
 
-- Kapitenima i igračima se obraćamo sa **ti**, menadžeru sa **vi**, jer je on kupac.
-- Bez oblika po rodu: „Potvrđeno“, a ne „Potvrdio si“.
+- Kapitenima i menadžeru se obraćamo sa **vi**, slobodnim igračima sa **ti**.
+- Oblici po rodu su dozvoljeni: „Telep FC je potvrdio“.
 - Kratko i konkretno, sa datumom, satom i terenom: „Utorak, 8. dec · 21:00 · Teren 2“.
 - Dugme kaže šta se dešava: „Potvrđujem“, „Ne možemo“, „Javi Rotkvariji na Viber“. Nikad „OK“ ili „Pošalji“ bez objekta.
 - Naziv kanala je promenljiv: „Javi Rotkvariji na {kanal}“, gde je kanal Viber, WhatsApp, SMS ili drugi. Viber u primerima je samo pilot kanal. Komponente ne crtaju logo ni boje kanala, pa promena kanala ne menja izgled.
-- Rokovi uvek sa danom i satom: „Potvrdi do ponedeljka, 7. dec u 20:00“.
+- Rokovi uvek sa danom i satom: „Potvrdite do ponedeljka, 7. dec u 20:00“.
 - Bez emodžija u interfejsu.
 - Jezik: srpski, latinica.
 

@@ -28,14 +28,11 @@ Elementi bez Reflektor komponente (grade se samo od tokena, po uzoru na PNG): KP
 
 - Raspored, hijerarhija i tekstovi idu po wireframe-u; boje, fontovi, razmaci i zaobljenja isključivo iz Reflektor tokena, nikad očitani sa slike.
 - Imena ekipa, brojevi i datumi na wireframe-ovima su primer podataka, ne konstante.
-- Naziv kanala („Viber“) na wireframe-ovima je primer; u kodu dolazi iz podešavanja balona i kontakta.
+- Kanal je u pilotu samo Viber, kao na wireframe-ovima; naziv kanala u kodu dolazi iz jednog mesta da bi se kasnije dodali drugi kanali.
 - Kada se wireframe razlikuje od UX mape ili Reflektora, prednost imaju UX mapa i Reflektor; razliku prijavi korisniku.
 
 ## Poznata odstupanja od UX mape i Reflektora
 
-- Oblici po rodu: „Telep FC je potvrdio“ (03), „Futog 2 je otkazao“ (02, 12), „kako bi mu rekao uživo“ (09). UX mapa traži oblike bez roda.
-- Obraćanje kapitenu sa „vi“: „Kada možete da igrate?“ (04), „Fali vam igrač“ (06). UX mapa traži „ti“.
-- Prijava slobodnog igrača (07) nema izbor kanala, samo „Broj telefona (Viber)“; UX mapa traži unos kanala na kome ga mogu kontaktirati.
+- Kapitenu se obraćamo sa „vi“, a pojedini ekrani koriste „ti“: „Potvrdi do ponedeljka…“ (03), „Čeka se tvoja potvrda“ (08), „Piši onako kako bi mu rekao uživo“ (09). Pri implementaciji prevedi u „vi“.
 - Uvoz ekipa (11) navodi kolone ekipa, liga, kapiten, telefon; UX mapa dodaje opcioni željeni kanal.
-- Vodič postavke (11) zove treći korak „Termini“, UX mapa „Slotovi“.
 - UX mapa pominje 14 ekrana, wireframe-ova ima 15 (dijagram mape nije u md fajlu, pa ne može da se proveri koji je višak).

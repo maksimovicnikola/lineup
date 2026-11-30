@@ -14,7 +14,7 @@ Slojevi i smer zavisnosti (spoljni zavisi od unutrašnjeg, nikad obrnuto):
 Pravila:
 - Nema poslovne logike u komponentama; komponenta poziva use case i prikazuje rezultat.
 - UI nikad ne poziva Supabase direktno. Use case dobija repozitorijume kroz parametre (dependency inversion).
-- Slanje poruka ide kroz interfejs kanala (događaj, neutralna poruka, adapter). Domen ne sadrži nazive kanala.
+- Slanje poruka ide kroz interfejs kanala (događaj, neutralna poruka, adapter). U pilotu postoji samo Viber adapter; ne pravi druge adaptere dok se ne traže, ali domen ne sme da sadrži nazive kanala.
 - Svaki podatak je vezan za balon (tenant); RLS politike moraju to nametnuti.
 - SOLID, DRY, KISS: jedna odgovornost po modulu, ne dupliraj pravila rasporeda, ne uvodi apstrakciju bez druge upotrebe.
 - Male, tipizirane komponente; props su eksplicitni tipovi.

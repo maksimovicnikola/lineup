@@ -22,7 +22,7 @@ Menadžer radi za računarom i treba mu pregled; kapiten je na telefonu i treba 
 - **Prazna stanja i greške:** svaki ekran kaže šta da se radi kada nema podataka ili kada nešto ne uspe.
 - **Pristupačnost:** kontrast po WCAG AA i dodirne površine od najmanje 44 × 44 px.
 - **Ekrani ne zavise od kanala:** stranica linka i menadžerska aplikacija rade isto bez obzira na kanal obaveštenja (u pilotu Viber, kasnije WhatsApp, SMS, push ili AI asistent). Naziv kanala u dugmadi i tekstovima („Piši na Viber“) je promenljiv i dolazi iz podešavanja balona i kontakta osobe. Wireframe-ovi koriste Viber kao primer.
-- **Jezik:** srpski, latinica. Kapitenima i igračima se obraćamo sa „ti“, a menadžeru sa „vi“, jer je on kupac. Izbegavamo oblike po rodu, npr. „Potvrđeno“ umesto „Potvrdio si“.
+- **Jezik:** srpski, latinica. Kapitenima i menadžeru se obraćamo sa „vi“, a slobodnim igračima sa „ti“. Oblici po rodu su dozvoljeni, npr. „Telep FC je potvrdio“.
 
 ## Tok 1: postavka balona
 
@@ -30,7 +30,7 @@ Menadžer jednom prolazi vodič od šest koraka i na kraju ima linkove za sve ka
 
 1. **Balon:** naziv i grad.
 2. **Tereni:** broj i nazivi (npr. Teren 1–3).
-3. **Slotovi:** dani i satnica po terenu, trajanje meča.
+3. **Termini:** dani i satnica po terenu, trajanje meča.
 4. **Lige:** naziv, jedan ili dva kruga, datum početka.
 5. **Ekipe:** uvoz iz Excela (ekipa, liga, kapiten, telefon, opciono željeni kanal) ili ručni unos. Ako kanal nije unet, koristi se podrazumevani kanal balona. Pre čuvanja aplikacija pokazuje greške, npr. ekipu bez kapitena ili isti telefon dva puta.
 6. **Kraj:** aplikacija pravi lične linkove i gotov tekst za grupnu poruku (u pilotu Viber grupa), sa uputstvom da svaki kapiten unese dostupnost.
@@ -86,7 +86,7 @@ Kapiten za manje od minuta dolazi do igrača koji može baš u terminu njegovog 
 **Slobodni igrač, prijava:**
 
 1. Otvori link ili QR kod okačen u balonu.
-2. Unese ime, telefon, kanal na kome ga mogu kontaktirati (Viber, WhatsApp...), poziciju i kada može.
+2. Unese ime, telefon (u pilotu Viber), poziciju i kada može. Izbor drugog kanala dolazi kada se uvedu novi kanali.
 3. Čekira saglasnost da njegov broj vide kapiteni tog balona.
 
 Posle prijave igrač dobija lični link, na kome vidi svoje ocene i komentare kapitena. Pošto igrač čita komentare, menadžer može da sakrije neprimeren komentar.

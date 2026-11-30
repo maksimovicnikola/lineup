@@ -60,7 +60,7 @@ MVP pokriva jednu sezonu jednog balona od postavke lige do potvrđenih mečeva; 
 
 | Funkcija | Prioritet | Napomena |
 | --- | --- | --- |
-| Postavka: tereni, slotovi, lige, ekipe, kapiteni (ime, telefon) | Mora | Uvoz iz Excela štedi menadžeru prvi sat rada |
+| Postavka: tereni, termini, lige, ekipe, kapiteni (ime, telefon) | Mora | Uvoz iz Excela štedi menadžeru prvi sat rada |
 | Dostupnost ekipa preko ličnog linka | Mora | Kapiten jednom unese kada može da igra, menja po potrebi |
 | Automatski raspored kola | Mora | Menadžer pregleda i odobri pre slanja |
 | Potvrda termina od oba kapitena | Mora | Jedan klik na stranici linka |

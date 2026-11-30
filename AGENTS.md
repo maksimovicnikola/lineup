@@ -37,4 +37,5 @@ Detaljna pravila su u `.cursor/rules/`: `product.mdc`, `design-system.mdc`, `arc
 - Za zadatak koji dira ekran ili tok, prvo pročitaj relevantan deo UX mape i briefa.
 - Dokumenta, `design/reflektor/` i `design/wireframes/` su izvor istine; ne menjaj ih bez izričitog zahteva. Fajlovi `design/reflektor/api/**` i `manifest.json` su generisani iz dizajn alata.
 - Dijagrami u dokumentima (mapa ekrana, tokovi, plan) nisu u md fajlovima; za njih koristi tekst tokova i wireframe-ove.
-- UI tekst je na srpskom (latinica), kapitenima „ti“, menadžeru „vi“, bez oblika po rodu.
+- UI tekst je na srpskom (latinica): kapitenima i menadžeru „vi“, slobodnim igračima „ti“; oblici po rodu su dozvoljeni.
+- Kanal je u pilotu samo Viber i UI tekstovi ga tako navode; jezgro ipak ide kroz apstrakciju kanala da bi se kasnije dodali drugi.
