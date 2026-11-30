@@ -13,7 +13,7 @@ Ime proizvoda još nije izabrano. Do tada se na mestu logotipa koristi tekst `[N
 
 ## Sadržaj i ton
 
-- Kapitenima i menadžeru se obraćamo sa **vi**, slobodnim igračima sa **ti**.
+- Svima se obraćamo sa **vi**: menadžeru, kapitenima i slobodnim igračima.
 - Oblici po rodu su dozvoljeni: „Telep FC je potvrdio“.
 - Kratko i konkretno, sa datumom, satom i terenom: „Utorak, 8. dec · 21:00 · Teren 2“.
 - Dugme kaže šta se dešava: „Potvrđujem“, „Ne možemo“, „Javi Rotkvariji na Viber“. Nikad „OK“ ili „Pošalji“ bez objekta.

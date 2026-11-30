@@ -25,4 +25,4 @@ Pre izrade ili izmene ekrana:
 2. Prati raspored, hijerarhiju i tekstove sa wireframe-a; vrednosti stilova uzimaj samo iz tokena, nikad sa slike.
 3. Proveri sekciju „Poznata odstupanja“ u indeksu: tamo gde se wireframe kosi sa UX mapom ili Reflektorom, važe UX mapa i Reflektor.
 
-Tekst u UI: srpski latinica; kapitenima i menadžeru „vi“, slobodnim igračima „ti“; oblici po rodu su dozvoljeni; dugme kaže akciju sa objektom; rokovi sa danom i satom. Kanal u tekstovima je za sada Viber, ali naziv dolazi iz jednog mesta (podešavanje kanala), ne zakucan po komponentama.
+Tekst u UI: srpski latinica; svima „vi“ (menadžer, kapiteni, slobodni igrači); oblici po rodu su dozvoljeni; dugme kaže akciju sa objektom; rokovi sa danom i satom. Kanal u tekstovima je za sada Viber, ali naziv dolazi iz jednog mesta (podešavanje kanala), ne zakucan po komponentama.

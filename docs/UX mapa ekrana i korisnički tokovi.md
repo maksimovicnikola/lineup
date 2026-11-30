@@ -22,7 +22,7 @@ Menadžer radi za računarom i treba mu pregled; kapiten je na telefonu i treba 
 - **Prazna stanja i greške:** svaki ekran kaže šta da se radi kada nema podataka ili kada nešto ne uspe.
 - **Pristupačnost:** kontrast po WCAG AA i dodirne površine od najmanje 44 × 44 px.
 - **Ekrani ne zavise od kanala:** stranica linka i menadžerska aplikacija rade isto bez obzira na kanal obaveštenja (u pilotu Viber, kasnije WhatsApp, SMS, push ili AI asistent). Naziv kanala u dugmadi i tekstovima („Piši na Viber“) je promenljiv i dolazi iz podešavanja balona i kontakta osobe. Wireframe-ovi koriste Viber kao primer.
-- **Jezik:** srpski, latinica. Kapitenima i menadžeru se obraćamo sa „vi“, a slobodnim igračima sa „ti“. Oblici po rodu su dozvoljeni, npr. „Telep FC je potvrdio“.
+- **Jezik:** srpski, latinica. Svima se obraćamo sa „vi“: menadžeru, kapitenima i slobodnim igračima. Oblici po rodu su dozvoljeni, npr. „Telep FC je potvrdio“.
 
 ## Tok 1: postavka balona
 
@@ -32,7 +32,7 @@ Menadžer jednom prolazi vodič od šest koraka i na kraju ima linkove za sve ka
 2. **Tereni:** broj i nazivi (npr. Teren 1–3).
 3. **Termini:** dani i satnica po terenu, trajanje meča.
 4. **Lige:** naziv, jedan ili dva kruga, datum početka.
-5. **Ekipe:** uvoz iz Excela (ekipa, liga, kapiten, telefon, opciono željeni kanal) ili ručni unos. Ako kanal nije unet, koristi se podrazumevani kanal balona. Pre čuvanja aplikacija pokazuje greške, npr. ekipu bez kapitena ili isti telefon dva puta.
+5. **Ekipe:** uvoz iz Excela (ekipa, liga, kapiten, telefon) ili ručni unos. U pilotu je kanal za sve Viber. Pre čuvanja aplikacija pokazuje greške, npr. ekipu bez kapitena ili isti telefon dva puta.
 6. **Kraj:** aplikacija pravi lične linkove i gotov tekst za grupnu poruku (u pilotu Viber grupa), sa uputstvom da svaki kapiten unese dostupnost.
 
 Koraci 3 i 4 zavise od razgovora sa menadžerom, pa ih u wireframe-u držimo jednostavnim.
