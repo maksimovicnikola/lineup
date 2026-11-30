@@ -7,7 +7,7 @@ import { AvailabilityPicker } from "@/ui/AvailabilityPicker";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { BackLink } from "@/ui/primitives";
 import { saveAvailabilityAction } from "../actions";
-import { Loading, withLink } from "../shared";
+import { Loading, withLink } from "@/app/_shared/link";
 
 async function Availability({ params }: { params: PageProps<"/k/[token]/dostupnost">["params"] }) {
   const { token } = await params;

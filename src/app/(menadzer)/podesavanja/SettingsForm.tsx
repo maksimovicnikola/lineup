@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useFormAction } from "@/ui/use-form-action";
+import { useState, type ReactNode } from "react";
 import { renderGroupMessage } from "@/domain/messaging/messages";
 import type { VenueSettings } from "@/domain/venue/venue-settings";
 import { Button } from "@/ui/Button";
@@ -34,7 +35,7 @@ export function SettingsForm({
   settings: VenueSettings;
   channelLabel: string;
 }) {
-  const [state, action, pending] = useActionState(saveSettingsAction, initial);
+  const [state, onSubmit, pending] = useFormAction(saveSettingsAction, initial);
   const [template, setTemplate] = useState(settings.groupMessageTemplate);
   const preview = renderGroupMessage(template, {
     roundNumber: 5,
@@ -44,7 +45,7 @@ export function SettingsForm({
   });
 
   return (
-    <form action={action} className="lu-stack lu-stack--lg">
+    <form onSubmit={onSubmit} className="lu-stack lu-stack--lg">
       <PageHeader
         eyebrow={venueName}
         title="Podešavanja"

@@ -6,7 +6,7 @@ import { formatDateShort, localDateOf } from "@/domain/time/calendar";
 import { linkDeps } from "@/server/deps";
 import { StatusDot } from "@/ui/MatchCard";
 import { BackLink } from "@/ui/primitives";
-import { Loading, withLink } from "../shared";
+import { Loading, withLink } from "@/app/_shared/link";
 
 const STATUS: Partial<Record<ScheduleEntry["match"]["status"], string>> = {
   confirmed: "Meč je potvrđen",

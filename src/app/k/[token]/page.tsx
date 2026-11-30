@@ -9,7 +9,7 @@ import { ButtonLink } from "@/ui/Button";
 import { MatchCard, StatusDot } from "@/ui/MatchCard";
 import { Logo } from "@/ui/primitives";
 import { confirmAction, noneFitsAction } from "./actions";
-import { Loading, slotLabel, withLink } from "./shared";
+import { Loading, slotLabel, withLink } from "@/app/_shared/link";
 
 function statusLine(match: CaptainMatchView): { text: string; muted: boolean } {
   const opponent = `Ekipa ${match.opponentName}`;

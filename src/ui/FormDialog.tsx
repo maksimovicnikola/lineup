@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, type ReactNode } from "react";
+import { useFormAction } from "./use-form-action";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 import type { ButtonVariant } from "./Button";
 import { FormError } from "./primitives";
@@ -28,7 +29,7 @@ export function FormDialog({
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [state, formAction, pending] = useActionState(action, initial);
+  const [state, onSubmit, pending] = useFormAction(action, initial);
 
   useEffect(() => {
     if (state.done) {
@@ -48,7 +49,7 @@ export function FormDialog({
         </span>
       )}
       <dialog ref={dialog} className="lu-dialog" aria-labelledby={titleId}>
-        <form ref={form} action={formAction} className="lu-form">
+        <form ref={form} onSubmit={onSubmit} className="lu-form">
           <h2 id={titleId} className="lu-section-title">
             {title}
           </h2>

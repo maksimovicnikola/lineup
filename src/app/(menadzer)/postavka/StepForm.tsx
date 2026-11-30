@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useFormAction } from "@/ui/use-form-action";
+import { type ReactNode } from "react";
 import { Button, ButtonLink } from "@/ui/Button";
 import type { FormState } from "@/ui/FormDialog";
 import { FormError } from "@/ui/primitives";
@@ -19,9 +20,9 @@ export function StepForm({
   submitLabel: string;
   children: ReactNode;
 }) {
-  const [state, formAction, pending] = useActionState(action, initial);
+  const [state, onSubmit, pending] = useFormAction(action, initial);
   return (
-    <form action={formAction} className="lu-stack lu-stack--lg">
+    <form onSubmit={onSubmit} className="lu-stack lu-stack--lg">
       <div className="lu-card">{children}</div>
       <FormError error={state.error} />
       <div className="lu-spread">

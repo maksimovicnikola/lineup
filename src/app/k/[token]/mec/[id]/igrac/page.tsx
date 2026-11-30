@@ -9,7 +9,7 @@ import { ChannelButton } from "@/ui/ChannelButton";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { Avatar, BackLink, SelectField } from "@/ui/primitives";
 import { markFoundAction } from "../../../actions";
-import { Loading, withLink } from "../../../shared";
+import { Loading, withLink } from "@/app/_shared/link";
 
 type Props = PageProps<"/k/[token]/mec/[id]/igrac">;
 

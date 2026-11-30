@@ -6,7 +6,7 @@ import { linkDeps } from "@/server/deps";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { BackLink, TextField } from "@/ui/primitives";
 import { cancelLateAction, proposeAction } from "../../../actions";
-import { Loading, withLink } from "../../../shared";
+import { Loading, withLink } from "@/app/_shared/link";
 
 type Params = PageProps<"/k/[token]/mec/[id]/termin">["params"];
 

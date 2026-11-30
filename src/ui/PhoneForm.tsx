@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useFormAction } from "./use-form-action";
+import { type ReactNode } from "react";
 import { Button } from "./Button";
 import type { FormState } from "./FormDialog";
 import { FormError } from "./primitives";
@@ -19,9 +20,9 @@ export function PhoneForm({
   children: ReactNode;
   variant?: "primary" | "secondary";
 }) {
-  const [state, formAction, pending] = useActionState(action, initial);
+  const [state, onSubmit, pending] = useFormAction(action, initial);
   return (
-    <form action={formAction} className="lu-stack lu-grow">
+    <form onSubmit={onSubmit} className="lu-stack lu-grow">
       {children}
       <div className="lu-phone__bottom">
         <FormError error={state.error} />

@@ -34,6 +34,9 @@
   font: var(--text-caption);
   color: var(--ink-muted);
 }
+.lu-right {
+  text-align: right;
+}
 .lu-center {
   text-align: center;
 }

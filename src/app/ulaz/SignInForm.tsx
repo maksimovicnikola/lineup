@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/ui/use-form-action";
+import { useState } from "react";
 import { Button } from "@/ui/Button";
 import { FormError, TextField } from "@/ui/primitives";
 import { signIn, type SignInState } from "./actions";
@@ -8,10 +9,10 @@ import { signIn, type SignInState } from "./actions";
 const initial: SignInState = { error: null };
 
 export function SignInForm() {
-  const [state, action, pending] = useActionState(signIn, initial);
+  const [state, onSubmit, pending] = useFormAction(signIn, initial);
   const [email, setEmail] = useState("");
   return (
-    <form action={action} className="lu-form">
+    <form onSubmit={onSubmit} className="lu-form">
       <TextField
         label="E-pošta"
         name="email"

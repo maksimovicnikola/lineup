@@ -7,7 +7,7 @@ import { linkDeps } from "@/server/deps";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { Avatar, BackLink, TextAreaField } from "@/ui/primitives";
 import { rateAction } from "../../../actions";
-import { Loading, withLink } from "../../../shared";
+import { Loading, withLink } from "@/app/_shared/link";
 
 type Params = PageProps<"/k/[token]/mec/[id]/ocena">["params"];
 
