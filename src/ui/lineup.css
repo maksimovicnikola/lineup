@@ -484,6 +484,18 @@ button.lu-choice:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--space-3);
 }
+.lu-filters {
+  grid-template-columns: minmax(min(100%, 14rem), 2fr) repeat(2, minmax(10rem, 1fr)) auto;
+  align-items: end;
+}
+@media (max-width: 48rem) {
+  .lu-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lu-row--end {
+  justify-content: flex-end;
+}
 .lu-form-grid .rf-field,
 .lu-form .rf-field {
   max-width: none;
@@ -798,6 +810,9 @@ button.lu-choice:focus-visible {
   color: var(--ink);
   padding: var(--space-6);
   width: min(100% - var(--space-8), 32rem);
+}
+.lu-dialog--wide {
+  width: min(100% - var(--space-8), 56rem);
 }
 .lu-dialog::backdrop {
   background: color-mix(in srgb, var(--ink) 40%, transparent);

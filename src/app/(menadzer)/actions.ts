@@ -38,6 +38,7 @@ import { readTeamWorkbook } from "@/infrastructure/excel/team-sheet";
 import { run, text, texts } from "@/server/action";
 import { requireManager } from "@/server/deps";
 import type { ActionResult, Delivery } from "@/ui/action-result";
+import type { FormState } from "@/ui/FormDialog";
 
 async function managed<T>(work: (ctx: Awaited<ReturnType<typeof requireManager>>) => Promise<T>) {
   const ctx = await requireManager();
@@ -85,7 +86,6 @@ export async function approveAndSendAction(roundId: string): Promise<ActionResul
   return managed(async ({ deps, venueId }) => (await approveAndSend(deps, venueId, roundId)).delivery);
 }
 
-export type FormState = { error: string | null; done?: boolean; message?: string };
 
 function legsOf(form: FormData): 1 | 2 {
   return text(form, "legs") === "2" ? 2 : 1;
