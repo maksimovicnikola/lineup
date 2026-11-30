@@ -18,6 +18,11 @@ Putanje:
 - Principi i ton: `design/reflektor/README.md`
 - Komponente: `design/reflektor/components/bundle.css`, `design/reflektor/components/<Naziv>/README.md` i `preview.html`
 - Specifikacije: `design/reflektor/api/components/<Naziv>.md`
-- Wireframe-ovi: `design/wireframes/balon-liga-wireframe-ovi.html` (spakovan HTML, nije čitljiv kao tekst i u `.cursorignore` je; za izgled ekrana oslanjaj se na UX mapu i Reflektor, a po potrebi traži od korisnika screenshot).
+- Wireframe-ovi: indeks `design/wireframes/README.md`, po ekranu `design/wireframes/screens/NN-<ekran>.png` (izgled) i `.txt` (tekstovi). Izvorni `design/wireframes/balon-liga-wireframe-ovi.html` je spakovan i u `.cursorignore`; ne čitaj ga.
+
+Pre izrade ili izmene ekrana:
+1. Nađi ekran u `design/wireframes/README.md` i pogledaj njegov PNG i TXT.
+2. Prati raspored, hijerarhiju i tekstove sa wireframe-a; vrednosti stilova uzimaj samo iz tokena, nikad sa slike.
+3. Proveri sekciju „Poznata odstupanja“ u indeksu: tamo gde se wireframe kosi sa UX mapom ili Reflektorom, važe UX mapa i Reflektor.
 
 Tekst u UI: srpski latinica, kapitenima „ti“, menadžeru „vi“, bez oblika po rodu („Potvrđeno“), dugme kaže akciju sa objektom, rokovi sa danom i satom.

@@ -16,5 +16,6 @@ Ključna ograničenja iz briefa:
 Izvorna dokumenta (čitaj ih sa @ kada zadatak dira ekran, tok, pravila rasporeda ili komunikaciju):
 - Brief: `docs/Product brief aplikacija za organizaciju liga u balonima.md`
 - UX mapa i tokovi: `docs/UX mapa ekrana i korisnički tokovi.md`
+- Wireframe-ovi svih 15 ekrana: `design/wireframes/README.md` (indeks ekran → PNG/TXT → tok)
 
 Ne kopiraj sadržaj dokumenata u kod ili rule; upućuj na njih.

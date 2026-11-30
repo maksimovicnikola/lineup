@@ -27,7 +27,8 @@ Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i diza
 | Reflektor komponente: uputstvo i preview | `design/reflektor/components/<Naziv>/README.md`, `preview.html` (Button, ListItem, MatchCard, SideNav, StatusBadge, TextField; Cover je samo brend-kartica, nije komponenta aplikacije) |
 | Reflektor komponente: specifikacije | `design/reflektor/api/components/<Naziv>.md` |
 | Reflektor manifest | [design/reflektor/manifest.json](design/reflektor/manifest.json) |
-| HTML wireframe-ovi svih ekrana | `design/wireframes/balon-liga-wireframe-ovi.html` (jedan samostalan fajl, ~7 MB, u `.cursorignore`; ne čitaj ga kao tekst, otvori ga u browseru ili traži od korisnika screenshot ekrana) |
+| Wireframe-ovi svih 15 ekrana: indeks, poznata odstupanja | [design/wireframes/README.md](design/wireframes/README.md) |
+| Wireframe-ovi po ekranu (PNG izgled, TXT tekstovi) | `design/wireframes/screens/` (izvorni `design/wireframes/balon-liga-wireframe-ovi.html` je spakovan i u `.cursorignore`) |
 
 ## Pravila za rad
 
