@@ -84,6 +84,19 @@ async function Overview() {
         <Kpi value={overview.kpis.action} label="traži vašu akciju" strong={overview.kpis.action > 0} />
         <Kpi value={overview.kpis.total} label="mečeva ukupno" />
       </section>
+      {overview.kpis.total === 0 && (
+        <div className="lu-card lu-card--dashed">
+          <p>
+            Ove nedelje nema poslatih mečeva. Pripremite kolo, proverite predlog rasporeda i
+            pošaljite ga kapitenima.
+          </p>
+          <div>
+            <ButtonLink href="/kolo" variant="strong">
+              Otvori Kolo
+            </ButtonLink>
+          </div>
+        </div>
+      )}
       <div className="lu-columns">
         <section className="lu-stack" aria-labelledby="akcije">
           <h2 id="akcije" className="lu-section-title">

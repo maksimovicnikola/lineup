@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/ui/Button";
 import { FormError, TextField } from "@/ui/primitives";
 import { signIn, type SignInState } from "./actions";
 
-const initial: SignInState = { error: null, email: "" };
+const initial: SignInState = { error: null };
 
 export function SignInForm() {
   const [state, action, pending] = useActionState(signIn, initial);
+  const [email, setEmail] = useState("");
   return (
     <form action={action} className="lu-form">
       <TextField
@@ -16,7 +17,8 @@ export function SignInForm() {
         name="email"
         type="email"
         autoComplete="email"
-        defaultValue={state.email}
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
         required
       />
       <TextField

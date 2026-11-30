@@ -179,6 +179,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.lu-columns--setup {
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+}
+@media (max-width: 48rem) {
+  .lu-columns--setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .lu-stack {
   display: flex;
   flex-direction: column;
@@ -441,6 +449,7 @@ button.lu-choice:focus-visible {
   font: var(--text-label);
 }
 .lu-step__mark {
+  flex-shrink: 0;
   width: var(--space-8);
   height: var(--space-8);
   border-radius: var(--radius-full);

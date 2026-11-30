@@ -29,4 +29,5 @@ export const NOUN = {
   rating: ["ocena", "ocene", "ocena"],
   captain: ["kapiten", "kapitena", "kapitena"],
   round: ["kolo", "kola", "kola"],
+  court: ["teren", "terena", "terena"],
 } as const satisfies Record<string, Forms>;
