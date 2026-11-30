@@ -1,11 +1,10 @@
 import { existsSync } from "node:fs";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  resolve: { tsconfigPaths: true },
   test: {
     globals: true,
     environment: "node",
