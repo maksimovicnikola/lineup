@@ -57,7 +57,12 @@ export function SignupForm({
         <div className="lu-chips" style={{ "--chips": 3 } as CSSProperties}>
           {POSITIONS.map((position, index) => (
             <label key={position.value} className="lu-chip">
-              <input type="radio" name="position" value={position.value} defaultChecked={index === 0} />
+              <input
+                type="radio"
+                name="position"
+                value={position.value}
+                defaultChecked={index === 0}
+              />
               {position.label}
             </label>
           ))}
@@ -78,8 +83,8 @@ export function SignupForm({
       </fieldset>
       <label className="lu-check">
         <input type="checkbox" name="consent" aria-describedby="consent-error" />
-        Slažem se da moj broj telefona, ocene i komentari budu vidljivi menadžeru i kapitenima
-        ovog balona.
+        Slažem se da moj broj telefona, ocene i komentari budu vidljivi menadžeru i kapitenima ovog
+        balona.
       </label>
       <FieldError id="consent-error" error={errors.consent} />
       <div className="lu-phone__bottom">

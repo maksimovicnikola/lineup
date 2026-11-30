@@ -63,19 +63,93 @@ function random(seed: number) {
 const rand = random(2026);
 
 const NAMES = [
-  "Liman Kings", "Grbavica 021", "Detelinara", "Telep FC", "Rotkvarija", "Podbara United",
-  "Adice Boys", "Sajlovo", "Klisa Stars", "Salajka", "Novo Naselje", "Veternik",
-  "Futog Old Boys", "Petrovaradin", "Sremska Kamenica", "Bistrica", "Avijatičarsko", "Satelit",
-  "Banatić", "Šangaj", "Kamenjar", "Tatarsko brdo", "Vidovdansko", "Slana bara",
-  "Mali Liman", "Stari grad", "Bulevar 021", "Dunavski park", "Štrand", "Ribarac",
-  "Kej FC", "Spens", "Železnička", "Futoški park", "Almaški kraj", "Ledinci",
-  "Bukovac", "Čenej", "Rumenka", "Kać", "Budisava", "Kovilj", "Stepanovićevo",
-  "Kisač", "Begeč", "Sremski Karlovci", "Paragovo", "Vrdnik", "Irig", "Beočin",
-  "Temerin", "Bačka Palanka", "Kulpin", "Gložan", "Despotovo", "Silbaš", "Ratkovo",
-  "Parage", "Nadalj", "Čurug", "Žabalj", "Gospođinci", "Đurđevo", "Šajkaš",
-  "Titel", "Lok", "Mošorin", "Vilovo", "Gardinovci", "Zmajevo", "Sirig", "Bačko Dobro Polje",
+  "Liman Kings",
+  "Grbavica 021",
+  "Detelinara",
+  "Telep FC",
+  "Rotkvarija",
+  "Podbara United",
+  "Adice Boys",
+  "Sajlovo",
+  "Klisa Stars",
+  "Salajka",
+  "Novo Naselje",
+  "Veternik",
+  "Futog Old Boys",
+  "Petrovaradin",
+  "Sremska Kamenica",
+  "Bistrica",
+  "Avijatičarsko",
+  "Satelit",
+  "Banatić",
+  "Šangaj",
+  "Kamenjar",
+  "Tatarsko brdo",
+  "Vidovdansko",
+  "Slana bara",
+  "Mali Liman",
+  "Stari grad",
+  "Bulevar 021",
+  "Dunavski park",
+  "Štrand",
+  "Ribarac",
+  "Kej FC",
+  "Spens",
+  "Železnička",
+  "Futoški park",
+  "Almaški kraj",
+  "Ledinci",
+  "Bukovac",
+  "Čenej",
+  "Rumenka",
+  "Kać",
+  "Budisava",
+  "Kovilj",
+  "Stepanovićevo",
+  "Kisač",
+  "Begeč",
+  "Sremski Karlovci",
+  "Paragovo",
+  "Vrdnik",
+  "Irig",
+  "Beočin",
+  "Temerin",
+  "Bačka Palanka",
+  "Kulpin",
+  "Gložan",
+  "Despotovo",
+  "Silbaš",
+  "Ratkovo",
+  "Parage",
+  "Nadalj",
+  "Čurug",
+  "Žabalj",
+  "Gospođinci",
+  "Đurđevo",
+  "Šajkaš",
+  "Titel",
+  "Lok",
+  "Mošorin",
+  "Vilovo",
+  "Gardinovci",
+  "Zmajevo",
+  "Sirig",
+  "Bačko Dobro Polje",
 ];
-const FIRST = ["Petar", "Ivan", "Nikola", "Dušan", "Marko", "Stefan", "Luka", "Milan", "Đorđe", "Aleksa", "Vuk", "Bojan"];
+const FIRST = [
+  "Petar",
+  "Ivan",
+  "Nikola",
+  "Dušan",
+  "Marko",
+  "Stefan",
+  "Luka",
+  "Milan",
+  "Đorđe",
+  "Aleksa",
+  "Vuk",
+  "Bojan",
+];
 const LAST = ["M.", "S.", "K.", "P.", "J.", "R.", "T.", "V.", "N.", "B.", "D.", "Ž."];
 const LEAGUES = [
   { name: "Liga A", teams: 18 },
@@ -106,7 +180,9 @@ async function createVenue() {
     .select()
     .single();
   if (error) throw error;
-  const member = await admin.from("venue_members").insert({ venue_id: venue.id, user_id: user.user.id });
+  const member = await admin
+    .from("venue_members")
+    .insert({ venue_id: venue.id, user_id: user.user.id });
   if (member.error) throw member.error;
   await saveSettings(deps, venue.id, {
     courts: ["Teren 1", "Teren 2", "Teren 3"],
@@ -128,7 +204,11 @@ async function addAvailability(teams: Team[]) {
   for (const team of teams) {
     const share = 0.55 + rand() * 0.45;
     const keys = allSlots.filter(() => rand() < share);
-    await saveAvailability(deps, token(captainLink(deps, team)), keys.length ? keys : allSlots.slice(0, 3));
+    await saveAvailability(
+      deps,
+      token(captainLink(deps, team)),
+      keys.length ? keys : allSlots.slice(0, 3),
+    );
   }
 }
 
@@ -149,7 +229,13 @@ async function addPlayers(venueId: string) {
   return players;
 }
 
-const COMMENTS = ["Odličan golman, stigao na vreme.", "Pouzdan, igrao bi opet sa nama.", "", "Malo kasnio, ali dobar.", ""];
+const COMMENTS = [
+  "Odličan golman, stigao na vreme.",
+  "Pouzdan, igrao bi opet sa nama.",
+  "",
+  "Malo kasnio, ali dobar.",
+  "",
+];
 
 async function playRound(
   venueId: string,
@@ -161,10 +247,12 @@ async function playRound(
   const board = await getRoundBoard(deps, venueId, { leagueId, number });
   for (const decision of board.decisions) await postponeMatch(deps, venueId, decision.match.id);
   const { round } = await approveAndSend(deps, venueId, board.round.id);
-  return (await deps.repos.matches.list(venueId, { roundId: round.id })).filter(
-    (match): match is MatchRecord & { slot: NonNullable<MatchRecord["slot"]> } =>
-      match.slot !== null && teamsById.has(match.homeTeamId),
-  ).map((match) => ({ match, players }));
+  return (await deps.repos.matches.list(venueId, { roundId: round.id }))
+    .filter(
+      (match): match is MatchRecord & { slot: NonNullable<MatchRecord["slot"]> } =>
+        match.slot !== null && teamsById.has(match.homeTeamId),
+    )
+    .map((match) => ({ match, players }));
 }
 
 const captainToken = (teams: Map<string, Team>, teamId: string) =>
@@ -242,7 +330,8 @@ async function main() {
         const slot = options.slots[0];
         if (slot) {
           await proposeSlot(deps, away, match.id, slot);
-          if (leagueIndex === 0) await forwardProposal(deps, venueId, match.id).catch(() => undefined);
+          if (leagueIndex === 0)
+            await forwardProposal(deps, venueId, match.id).catch(() => undefined);
         }
       }
       if (leagueIndex === 1 && index === 3 && start > now) {

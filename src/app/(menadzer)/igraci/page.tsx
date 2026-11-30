@@ -33,7 +33,12 @@ async function Players() {
             variant="strong"
             action={addPlayerAction}
           >
-            <TextField label="Ime i prvo slovo prezimena" name="name" placeholder="Marko J." required />
+            <TextField
+              label="Ime i prvo slovo prezimena"
+              name="name"
+              placeholder="Marko J."
+              required
+            />
             <TextField label="Telefon" name="phone" type="tel" inputMode="tel" required />
             <SelectField label="Pozicija" name="position" defaultValue="goalkeeper">
               <option value="goalkeeper">Golman</option>
@@ -121,7 +126,12 @@ async function Players() {
           <div className="lu-qr">
             {/* Generated per venue behind the manager session, so next/image optimization does not apply. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/igraci/qr" alt="QR kod za prijavu slobodnih igrača" width={160} height={160} />
+            <img
+              src="/igraci/qr"
+              alt="QR kod za prijavu slobodnih igrača"
+              width={160}
+              height={160}
+            />
           </div>
           <p className="lu-muted">
             Odštampajte QR kod i okačite ga u balonu. Igrači se prijavljuju sami, sa saglasnošću za

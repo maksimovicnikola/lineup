@@ -41,7 +41,13 @@ async function Rate({ params }: { params: Params }) {
             <div className="lu-chips" style={{ "--chips": 5 } as CSSProperties}>
               {[1, 2, 3, 4, 5].map((score) => (
                 <label key={score} className="lu-chip lu-chip--time lu-chip--radio">
-                  <input type="radio" name="score" value={score} required aria-label={`Ocena ${score}`} />
+                  <input
+                    type="radio"
+                    name="score"
+                    value={score}
+                    required
+                    aria-label={`Ocena ${score}`}
+                  />
                   {score}
                 </label>
               ))}

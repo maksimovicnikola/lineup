@@ -11,8 +11,8 @@ export default function SignInPage() {
         <Logo />
         <h1 className="lu-display">Prijava menadžera</h1>
         <p className="lu-muted">
-          Nalog menadžera otvara LineUp tim. Kapiteni i slobodni igrači ne prave nalog, već
-          koriste svoj lični link.
+          Nalog menadžera otvara LineUp tim. Kapiteni i slobodni igrači ne prave nalog, već koriste
+          svoj lični link.
         </p>
         <SignInForm />
       </div>

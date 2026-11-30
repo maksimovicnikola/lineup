@@ -18,7 +18,9 @@ export function env(): Env {
   const parsed = schema.safeParse(process.env);
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
-    throw new Error(`Nedostaju ili nisu ispravne promenljive okruženja: ${fields}. Vidi .env.example.`);
+    throw new Error(
+      `Nedostaju ili nisu ispravne promenljive okruženja: ${fields}. Vidi .env.example.`,
+    );
   }
   cached = { ...parsed.data, APP_URL: parsed.data.APP_URL.replace(/\/$/, "") };
   return cached;

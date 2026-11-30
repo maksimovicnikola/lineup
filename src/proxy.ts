@@ -33,5 +33,15 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/pregled/:path*", "/kolo/:path*", "/lige/:path*", "/ekipe/:path*", "/igraci/:path*", "/podesavanja/:path*", "/postavka/:path*", "/ulaz"],
+  matcher: [
+    "/",
+    "/pregled/:path*",
+    "/kolo/:path*",
+    "/lige/:path*",
+    "/ekipe/:path*",
+    "/igraci/:path*",
+    "/podesavanja/:path*",
+    "/postavka/:path*",
+    "/ulaz",
+  ],
 };

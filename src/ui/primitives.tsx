@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { ChevronLeft, Info } from "lucide-react";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 export type BadgeKind = "ok" | "wait" | "decide" | "late";
 

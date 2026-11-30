@@ -49,7 +49,10 @@ function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel
             <ButtonLink href={kolo} variant="strong">
               Popuni termin
             </ButtonLink>
-            <ActionButton action={markDepositUsedAction.bind(null, item.matchId)} variant="secondary">
+            <ActionButton
+              action={markDepositUsedAction.bind(null, item.matchId)}
+              variant="secondary"
+            >
               Označi depozit iskorišćen
             </ActionButton>
           </>
@@ -81,7 +84,11 @@ async function Overview() {
       <section className="lu-kpis" aria-label="Stanje kola">
         <Kpi value={overview.kpis.confirmed} label="potvrđenih mečeva" />
         <Kpi value={overview.kpis.waiting} label="čeka potvrdu" />
-        <Kpi value={overview.kpis.action} label="traži vašu akciju" strong={overview.kpis.action > 0} />
+        <Kpi
+          value={overview.kpis.action}
+          label="traži vašu akciju"
+          strong={overview.kpis.action > 0}
+        />
         <Kpi value={overview.kpis.total} label="mečeva ukupno" />
       </section>
       {overview.kpis.total === 0 && (

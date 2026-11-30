@@ -32,7 +32,8 @@ function statusLine(match: CaptainMatchView): { text: string; muted: boolean } {
     case "late_cancelled":
       return { text: "Meč je otkazan.", muted: true };
     default:
-      if (match.confirmed) return { text: `Potvrdili ste. ${opponent} još nije potvrdila.`, muted: true };
+      if (match.confirmed)
+        return { text: `Potvrdili ste. ${opponent} još nije potvrdila.`, muted: true };
       return match.opponentConfirmed
         ? { text: `${opponent} je potvrdila`, muted: false }
         : { text: `${opponent} još nije potvrdila`, muted: true };
@@ -45,7 +46,12 @@ function Actions({ token, match }: { token: string; match: CaptainMatchView }) {
   if (match.status === "reschedule_proposed" && !match.proposedByMe) {
     return (
       <>
-        <ActionButton action={confirmAction.bind(null, token, match.id)} variant="primary" size="l" block>
+        <ActionButton
+          action={confirmAction.bind(null, token, match.id)}
+          variant="primary"
+          size="l"
+          block
+        >
           Prihvatam novi termin
         </ActionButton>
         <ActionButton
@@ -64,7 +70,12 @@ function Actions({ token, match }: { token: string; match: CaptainMatchView }) {
     return (
       <>
         {!match.confirmed && (
-          <ActionButton action={confirmAction.bind(null, token, match.id)} variant="primary" size="l" block>
+          <ActionButton
+            action={confirmAction.bind(null, token, match.id)}
+            variant="primary"
+            size="l"
+            block
+          >
             Potvrđujem
           </ActionButton>
         )}
@@ -110,7 +121,8 @@ async function Home({ params }: { params: PageProps<"/k/[token]">["params"] }) {
                 return <StatusDot muted={line.muted}>{line.text}</StatusDot>;
               })()}
               deadline={
-                !next.confirmed && (next.status === "pending" || next.status === "reschedule_proposed")
+                !next.confirmed &&
+                (next.status === "pending" || next.status === "reschedule_proposed")
                   ? `Potvrdite do ${next.deadline}`
                   : undefined
               }
@@ -123,8 +135,8 @@ async function Home({ params }: { params: PageProps<"/k/[token]">["params"] }) {
           <div className="lu-card">
             <h1 className="lu-display">Nema zakazanog meča</h1>
             <p className="lu-muted">
-              Raspored sledećeg kola stiže od menadžera balona {venue.name}. Do tada proverite
-              svoju dostupnost.
+              Raspored sledećeg kola stiže od menadžera balona {venue.name}. Do tada proverite svoju
+              dostupnost.
             </p>
           </div>
         )}

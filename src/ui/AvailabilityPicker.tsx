@@ -20,11 +20,19 @@ export function AvailabilityPicker({ grid, selected }: { grid: Day[]; selected: 
   return (
     <div className="lu-stack">
       {grid.map((day) => (
-        <div key={day.weekday} role="group" aria-labelledby={`day-${day.weekday}`} className="lu-stack">
+        <div
+          key={day.weekday}
+          role="group"
+          aria-labelledby={`day-${day.weekday}`}
+          className="lu-stack"
+        >
           <h2 id={`day-${day.weekday}`} className="lu-strong">
             {day.label}
           </h2>
-          <div className="lu-chips" style={{ "--chips": Math.min(day.times.length, 4) } as CSSProperties}>
+          <div
+            className="lu-chips"
+            style={{ "--chips": Math.min(day.times.length, 4) } as CSSProperties}
+          >
             {day.times.map((time) => {
               const key = keyOf(day.weekday, time);
               return (

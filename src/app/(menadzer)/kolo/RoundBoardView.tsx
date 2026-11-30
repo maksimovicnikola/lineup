@@ -58,7 +58,12 @@ function Cell({
   }
   const { match } = cell;
   const warn = match.status === "needs_decision" || match.status === "reschedule_proposed";
-  const classes = ["lu-cell", "lu-cell--match", selected && "lu-cell--selected", warn && "lu-cell--warn"]
+  const classes = [
+    "lu-cell",
+    "lu-cell--match",
+    selected && "lu-cell--selected",
+    warn && "lu-cell--warn",
+  ]
     .filter(Boolean)
     .join(" ");
   return (

@@ -9,7 +9,9 @@ const grid = [
 ];
 
 function selectedValues(container: HTMLElement) {
-  return [...container.querySelectorAll<HTMLInputElement>('input[name="slot"]')].map((i) => i.value);
+  return [...container.querySelectorAll<HTMLInputElement>('input[name="slot"]')].map(
+    (i) => i.value,
+  );
 }
 
 describe("AvailabilityPicker", () => {

@@ -11,7 +11,9 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       <button
         type="button"
         className="rf-item__action"
-        onClick={async () => setNote((await copyText(value)) ? "Kopirano." : `Kopirajte ručno: ${value}`)}
+        onClick={async () =>
+          setNote((await copyText(value)) ? "Kopirano." : `Kopirajte ručno: ${value}`)
+        }
       >
         {label}
       </button>

@@ -31,7 +31,9 @@ async function NewSlot({ params }: { params: Params }) {
           <BackLink href={`/k/${token}`} />
           {context}
           <h1 className="lu-display">Termin se više ne menja</h1>
-          <p className="lu-muted">Meč je počeo ili je već odigran. Za dogovor se javite menadžeru.</p>
+          <p className="lu-muted">
+            Meč je počeo ili je već odigran. Za dogovor se javite menadžeru.
+          </p>
         </>
       );
     }
@@ -43,8 +45,8 @@ async function NewSlot({ params }: { params: Params }) {
           {context}
           <h1 className="lu-display">Otkazivanje meča</h1>
           <p className="lu-muted">
-            Do meča je manje od {freeHours} h. Ako otkažete, depozit ekipe se zadržava, a
-            menadžer pokušava da popuni termin.
+            Do meča je manje od {freeHours} h. Ako otkažete, depozit ekipe se zadržava, a menadžer
+            pokušava da popuni termin.
           </p>
           <PhoneForm
             action={cancelLateAction.bind(null, token, id)}

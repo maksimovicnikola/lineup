@@ -67,8 +67,7 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["s
 
   const reached = SETUP_STEPS.indexOf(state.step);
   const requested = SETUP_STEPS.find((step) => step === params.korak);
-  const current =
-    requested && SETUP_STEPS.indexOf(requested) <= reached ? requested : state.step;
+  const current = requested && SETUP_STEPS.indexOf(requested) <= reached ? requested : state.step;
   const index = SETUP_STEPS.indexOf(current);
   const { venue, courts, leagues, teams } = state;
   const date = today(deps);
@@ -114,7 +113,9 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["s
         <div className="lu-stack lu-stack--lg">
           <div className="lu-card">
             {leagues.length === 0 ? (
-              <p className="lu-muted">Napravite bar jednu ligu. Ekipe dodajete u sledećem koraku.</p>
+              <p className="lu-muted">
+                Napravite bar jednu ligu. Ekipe dodajete u sledećem koraku.
+              </p>
             ) : (
               <List label="Lige">
                 {leagues.map((league) => (

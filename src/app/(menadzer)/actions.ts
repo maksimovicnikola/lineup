@@ -2,12 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import {
-  forwardProposal,
-  markDepositUsed,
-  remindAll,
-  remindTeam,
-} from "@/application/overview";
+import { forwardProposal, markDepositUsed, remindAll, remindTeam } from "@/application/overview";
 import { signupPlayer } from "@/application/players";
 import { hideComment } from "@/application/players";
 import {
@@ -75,7 +70,9 @@ export async function moveMatchAction(matchId: string, slot: SlotRef) {
 }
 
 export async function swapAction(matchId: string, otherMatchId: string, pairs: [Pair, Pair]) {
-  return managed(({ deps, venueId }) => swapOpponents(deps, venueId, { matchId, otherMatchId, pairs }));
+  return managed(({ deps, venueId }) =>
+    swapOpponents(deps, venueId, { matchId, otherMatchId, pairs }),
+  );
 }
 
 export async function regenerateAction(roundId: string) {
@@ -83,9 +80,10 @@ export async function regenerateAction(roundId: string) {
 }
 
 export async function approveAndSendAction(roundId: string): Promise<ActionResult<Delivery>> {
-  return managed(async ({ deps, venueId }) => (await approveAndSend(deps, venueId, roundId)).delivery);
+  return managed(
+    async ({ deps, venueId }) => (await approveAndSend(deps, venueId, roundId)).delivery,
+  );
 }
-
 
 function legsOf(form: FormData): 1 | 2 {
   return text(form, "legs") === "2" ? 2 : 1;
@@ -99,7 +97,9 @@ export async function createLeagueAction(_: FormState, form: FormData): Promise<
       startDate: text(form, "startDate"),
     }),
   );
-  return result.ok ? { error: null, done: true, message: `${result.data.name} je napravljena.` } : { error: result.error };
+  return result.ok
+    ? { error: null, done: true, message: `${result.data.name} je napravljena.` }
+    : { error: result.error };
 }
 
 function rowFrom(form: FormData): ImportRow {
@@ -113,7 +113,9 @@ function rowFrom(form: FormData): ImportRow {
 
 export async function addTeamAction(_: FormState, form: FormData): Promise<FormState> {
   const result = await managed(({ deps, venueId }) => addTeam(deps, venueId, rowFrom(form)));
-  return result.ok ? { error: null, done: true, message: `${result.data.name} je dodata.` } : { error: result.error };
+  return result.ok
+    ? { error: null, done: true, message: `${result.data.name} je dodata.` }
+    : { error: result.error };
 }
 
 export type ImportPreview = {
@@ -125,12 +127,16 @@ export type ImportPreview = {
 
 export async function previewImportAction(form: FormData): Promise<ActionResult<ImportPreview>> {
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Izaberite Excel fajl." };
+  if (!(file instanceof File) || file.size === 0)
+    return { ok: false, error: "Izaberite Excel fajl." };
   if (file.size > 2 * 1024 * 1024) return { ok: false, error: "Fajl je veći od 2 MB." };
   const sheet = await readTeamWorkbook(Buffer.from(await file.arrayBuffer()));
   if (!sheet.ok) return { ok: false, error: sheet.error };
   const { deps, venueId } = await requireManager();
-  return run(async () => ({ fileName: file.name, ...(await previewTeamImport(deps, venueId, sheet.rows)) }));
+  return run(async () => ({
+    fileName: file.name,
+    ...(await previewTeamImport(deps, venueId, sheet.rows)),
+  }));
 }
 
 export async function importTeamsAction(rows: ImportRow[]) {
@@ -170,7 +176,10 @@ export async function saveSettingsAction(_: FormState, form: FormData): Promise<
     ...slotSettingsOf(form),
     lockWeekday: numberOr(text(form, "lockWeekday"), DEFAULT_SETTINGS.lockWeekday) as Weekday,
     lockTime: text(form, "lockTime"),
-    confirmWeekday: numberOr(text(form, "confirmWeekday"), DEFAULT_SETTINGS.confirmWeekday) as Weekday,
+    confirmWeekday: numberOr(
+      text(form, "confirmWeekday"),
+      DEFAULT_SETTINGS.confirmWeekday,
+    ) as Weekday,
     confirmTime: text(form, "confirmTime"),
     reminderHoursBeforeDeadline: numberOr(text(form, "reminderHours"), 12),
     freeCancellationHours: numberOr(text(form, "freeCancellationHours"), 24),
@@ -179,7 +188,9 @@ export async function saveSettingsAction(_: FormState, form: FormData): Promise<
   const result = await managed(({ deps, venueId }) =>
     saveSettings(deps, venueId, { courts: texts(form, "court"), settings }),
   );
-  return result.ok ? { error: null, done: true, message: "Izmene su sačuvane." } : { error: result.error };
+  return result.ok
+    ? { error: null, done: true, message: "Izmene su sačuvane." }
+    : { error: result.error };
 }
 
 export async function addPlayerAction(_: FormState, form: FormData): Promise<FormState> {
@@ -212,13 +223,17 @@ export async function setupBasicsAction(_: FormState, form: FormData): Promise<F
 }
 
 export async function setupCourtsAction(_: FormState, form: FormData): Promise<FormState> {
-  const result = await managed(({ deps, venueId }) => saveCourts(deps, venueId, texts(form, "court")));
+  const result = await managed(({ deps, venueId }) =>
+    saveCourts(deps, venueId, texts(form, "court")),
+  );
   if (!result.ok) return { error: result.error };
   redirect("/postavka?korak=slots");
 }
 
 export async function setupSlotsAction(_: FormState, form: FormData): Promise<FormState> {
-  const result = await managed(({ deps, venueId }) => saveSlotSettings(deps, venueId, slotSettingsOf(form)));
+  const result = await managed(({ deps, venueId }) =>
+    saveSlotSettings(deps, venueId, slotSettingsOf(form)),
+  );
   if (!result.ok) return { error: result.error };
   redirect("/postavka?korak=leagues");
 }

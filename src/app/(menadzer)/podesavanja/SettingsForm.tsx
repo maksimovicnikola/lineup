@@ -76,7 +76,11 @@ export function SettingsForm({
       </Section>
       <Section title="Rokovi" help="Pravila koja aplikacija sama primenjuje.">
         <div className="lu-form-grid">
-          <WeekdaySelect label="Zaključavanje dostupnosti" name="lockWeekday" value={settings.lockWeekday} />
+          <WeekdaySelect
+            label="Zaključavanje dostupnosti"
+            name="lockWeekday"
+            value={settings.lockWeekday}
+          />
           <TextField
             label="u"
             name="lockTime"
@@ -85,7 +89,11 @@ export function SettingsForm({
             help="Nedelju dana pre kola. Posle toga algoritam pravi kolo."
             required
           />
-          <WeekdaySelect label="Rok za potvrdu meča" name="confirmWeekday" value={settings.confirmWeekday} />
+          <WeekdaySelect
+            label="Rok za potvrdu meča"
+            name="confirmWeekday"
+            value={settings.confirmWeekday}
+          />
           <TextField
             label="u"
             name="confirmTime"

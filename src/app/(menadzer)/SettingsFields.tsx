@@ -24,7 +24,9 @@ export function CourtFields({ initial }: { initial: string[] }) {
               name="court"
               value={name}
               onChange={(event) =>
-                setCourts((list) => list.map((item, i) => (i === index ? event.target.value : item)))
+                setCourts((list) =>
+                  list.map((item, i) => (i === index ? event.target.value : item)),
+                )
               }
               required
             />
@@ -82,8 +84,22 @@ export function SlotFields({
         </div>
       </fieldset>
       <div className="lu-form-grid">
-        <TextField label="Prvi termin" name="firstTime" type="time" step={900} defaultValue={firstTime} required />
-        <TextField label="Poslednji termin" name="lastTime" type="time" step={900} defaultValue={lastTime} required />
+        <TextField
+          label="Prvi termin"
+          name="firstTime"
+          type="time"
+          step={900}
+          defaultValue={firstTime}
+          required
+        />
+        <TextField
+          label="Poslednji termin"
+          name="lastTime"
+          type="time"
+          step={900}
+          defaultValue={lastTime}
+          required
+        />
         <SelectField label="Trajanje meča" name="matchMinutes" defaultValue={String(matchMinutes)}>
           {[45, 60, 75, 90, 120].map((minutes) => (
             <option key={minutes} value={minutes}>
