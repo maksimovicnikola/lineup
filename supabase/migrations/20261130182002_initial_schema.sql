@@ -135,6 +135,7 @@ create table public.ratings (
 -- History: who confirmed, cancelled or changed a match, and through which channel.
 create table public.match_events (
   id uuid primary key default gen_random_uuid(),
+  seq bigint generated always as identity,
   venue_id uuid not null references public.venues (id) on delete cascade,
   match_id uuid not null references public.matches (id) on delete cascade,
   actor text not null check (actor in ('manager', 'home', 'away', 'system')),
@@ -143,7 +144,7 @@ create table public.match_events (
   channel text not null default 'link',
   created_at timestamptz not null default now()
 );
-create index match_events_match_idx on public.match_events (match_id, created_at);
+create index match_events_match_idx on public.match_events (match_id, seq);
 
 -- Every outgoing message prepared for a channel, with its delivery status.
 create table public.message_log (
