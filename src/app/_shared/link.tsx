@@ -5,7 +5,7 @@ import { formatDateLong } from "@/domain/time/calendar";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import { Logo } from "@/ui/primitives";
 
-export function ExpiredLink({ message }: { message: string }) {
+function ExpiredLink({ message }: { message: string }) {
   return (
     <>
       <Logo />

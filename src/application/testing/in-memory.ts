@@ -20,7 +20,7 @@ import type {
 } from "../ports";
 
 /** In-memory adapters for use case tests. Same contract as the Supabase repositories. */
-export class InMemoryDb {
+class InMemoryDb {
   venues: Venue[] = [];
   courts: Court[] = [];
   leagues: League[] = [];
@@ -53,7 +53,7 @@ function must<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-export function inMemoryRepositories(db: InMemoryDb): Repositories {
+function inMemoryRepositories(db: InMemoryDb): Repositories {
   return {
     venues: {
       async get(venueId) {
@@ -320,7 +320,7 @@ export class FixedClock implements Clock {
 }
 
 /** Readable, unsigned tokens for tests: "captain:team-1:1". */
-export class PlainTokens implements LinkTokens {
+class PlainTokens implements LinkTokens {
   sign(subject: LinkSubject) {
     return `${subject.kind}:${subject.id}:${subject.version}`;
   }
@@ -331,7 +331,7 @@ export class PlainTokens implements LinkTokens {
   }
 }
 
-export class RecordingChannel implements ChannelAdapter {
+class RecordingChannel implements ChannelAdapter {
   readonly channel = "test";
   readonly label = "Test";
   prepared: NeutralMessage[] = [];

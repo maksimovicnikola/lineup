@@ -21,17 +21,7 @@
 .lu-section-title {
   font: var(--text-title);
 }
-.lu-overline {
-  font: var(--text-label);
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 .lu-muted {
-  color: var(--ink-muted);
-}
-.lu-caption {
-  font: var(--text-caption);
   color: var(--ink-muted);
 }
 .lu-right {
@@ -52,11 +42,6 @@
 .lu-error {
   font: var(--text-label);
   color: var(--danger);
-}
-.lu-link {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
 }
 
 /* Logo: text until a real mark exists. Lime on nav tile in light theme, on bg in dark. */

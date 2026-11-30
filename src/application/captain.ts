@@ -51,7 +51,7 @@ type CaptainSession = { team: Team; venue: Venue; league: League; courts: Court[
 
 const EXPIRED = "Link više ne važi. Zatražite novi od menadžera balona.";
 
-export async function resolveCaptain(deps: Deps, token: string): Promise<CaptainSession> {
+async function resolveCaptain(deps: Deps, token: string): Promise<CaptainSession> {
   const subject = deps.tokens.verify(token);
   if (!subject || subject.kind !== "captain") throw new NotFoundError(EXPIRED);
   const team = await deps.repos.teams.findById(subject.id);

@@ -58,8 +58,6 @@ export const requireManager = cache(async (): Promise<ManagerContext> => {
   return manager;
 });
 
-export const findManager = cache(loadManager);
-
 /**
  * For captain and player links; use cases verify the token before touching data.
  * Waits for the request, because use cases read the clock.

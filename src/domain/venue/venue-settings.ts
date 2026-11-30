@@ -25,7 +25,7 @@ export type VenueSettings = SlotSettings & {
   groupMessageTemplate: string;
 };
 
-export const DEFAULT_GROUP_MESSAGE =
+const DEFAULT_GROUP_MESSAGE =
   "Kolo {kolo} ({liga}) je otvoreno. Potvrdite svoj meč preko ličnog linka do {rok}. Hvala!";
 
 export const DEFAULT_SETTINGS: VenueSettings = {

@@ -33,7 +33,7 @@ export function formatDeadline(deadline: Deadline): string {
   return `${WEEKDAY_GENITIVE[isoWeekday(deadline.date) - 1]}, ${dayMonth} u ${deadline.time}`;
 }
 
-export function formatMessageSlot(slot: MessageSlot): string {
+function formatMessageSlot(slot: MessageSlot): string {
   return `${formatDateLong(slot.date)} u ${slot.time}, ${slot.courtName}`;
 }
 

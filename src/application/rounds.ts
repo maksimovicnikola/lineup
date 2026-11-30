@@ -54,7 +54,7 @@ export function totalRounds(teamCount: number, legs: 1 | 2): number {
   return (teamCount % 2 === 0 ? teamCount - 1 : teamCount) * legs;
 }
 
-export function roundWeekStart(league: League, number: number): IsoDate {
+function roundWeekStart(league: League, number: number): IsoDate {
   return addDays(league.startDate, 7 * (number - 1));
 }
 

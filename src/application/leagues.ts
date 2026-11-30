@@ -6,7 +6,7 @@ import { roundNumberAt, roundToOpen, today, totalRounds } from "./rounds";
 
 export type LeagueStatus = "action" | "late" | "waiting" | "confirmed" | "not_sent" | "not_started";
 
-export const LEAGUE_STATUS_LABEL: Record<LeagueStatus, string> = {
+const LEAGUE_STATUS_LABEL: Record<LeagueStatus, string> = {
   action: "Traži odluku",
   late: "Kasno otkazivanje",
   waiting: "Čeka potvrde",

@@ -5,7 +5,7 @@ export type LocalTime = string;
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export const VENUE_TIME_ZONE = "Europe/Belgrade";
+const VENUE_TIME_ZONE = "Europe/Belgrade";
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -98,7 +98,7 @@ export function isValidTime(time: string): boolean {
   }
 }
 
-export function formatTime(minutes: number): LocalTime {
+function formatTime(minutes: number): LocalTime {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;

@@ -2,9 +2,7 @@ import { availabilityGrid, availabilityKey } from "@/domain/scheduling/slots";
 import type { League, Team } from "../ports";
 import type { TestContext } from "./in-memory";
 
-export const ALL_TIMES = ["19:00", "20:00", "21:00", "22:00"];
-
-export function everySlot(ctx: TestContext): string[] {
+function everySlot(ctx: TestContext): string[] {
   return availabilityGrid(ctx.venue.settings).flatMap(({ weekday, times }) =>
     times.map((time) => availabilityKey(weekday, time)),
   );

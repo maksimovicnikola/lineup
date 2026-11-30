@@ -208,7 +208,7 @@ export function BackLink({ href }: { href: string }) {
   );
 }
 
-export function initials(name: string): string {
+function initials(name: string): string {
   return name
     .split(/\s+/)
     .filter(Boolean)

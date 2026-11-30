@@ -7,7 +7,7 @@ import { FormError, StatusBadge } from "@/ui/primitives";
 import { importTeamsAction, previewImportAction, type ImportPreview } from "./actions";
 
 /** Upload, check every row, then save the valid ones. Nothing is saved before the check. */
-export function TeamImport({ onDone }: { onDone?: (saved: number) => void }) {
+export function TeamImport() {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
@@ -104,7 +104,6 @@ export function TeamImport({ onDone }: { onDone?: (saved: number) => void }) {
                   }
                   setPreview(null);
                   setSaved(result.data);
-                  onDone?.(result.data);
                 })
               }
             >

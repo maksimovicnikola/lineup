@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export const MANAGER_NAV = [
+const MANAGER_NAV = [
   { href: "/pregled", label: "Pregled" },
   { href: "/kolo", label: "Kolo" },
   { href: "/lige", label: "Lige" },

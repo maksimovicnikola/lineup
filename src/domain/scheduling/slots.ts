@@ -23,15 +23,6 @@ export function availabilityKey(weekday: Weekday, time: LocalTime): Availability
   return `${weekday}@${time}`;
 }
 
-export function parseAvailabilityKey(key: AvailabilityKey): { weekday: Weekday; time: LocalTime } {
-  const [weekday, time] = key.split("@");
-  const day = Number(weekday);
-  if (!time || !Number.isInteger(day) || day < 1 || day > 7) {
-    throw new Error(`Neispravna dostupnost: ${key}`);
-  }
-  return { weekday: day as Weekday, time };
-}
-
 export function slotAvailabilityKey(slot: Pick<SlotRef, "date" | "time">): AvailabilityKey {
   return availabilityKey(isoWeekday(slot.date), slot.time);
 }
