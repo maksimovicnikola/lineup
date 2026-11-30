@@ -13,7 +13,7 @@ LineUp (logo još ne postoji; privremeno tekst `LINEUP`) je aplikacija za menad�
 - Vitest za testove, pnpm kao package manager
 - Jedna aplikacija za sada (bez monorepoa)
 
-Kod aplikacije još ne postoji; ovaj repo trenutno sadrži samo dokumenta i dizajn sistem.
+Kod aplikacije je u `src/`; pokretanje, provere i struktura su u [README.md](README.md).
 
 ## Gde su izvorna dokumenta
 
