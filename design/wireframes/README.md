@@ -36,4 +36,3 @@ Elementi bez Reflektor komponente (grade se samo od tokena, po uzoru na PNG): KP
 ## Poznata odstupanja od UX mape i Reflektora
 
 - Svima se obraćamo sa „vi“, a pojedini ekrani koriste „ti“: „Potvrdi do ponedeljka…“ (03), „Čeka se tvoja potvrda“ (08), „Piši onako kako bi mu rekao uživo“ (09), „Prijavi se“, „Kapiteni ti se javljaju“, „Kada možeš“ (07), „Odjavi se sa liste“ (10). Pri implementaciji prevedi u „vi“.
-- UX mapa ima 14 ekrana, wireframe-ova je 15: „Kapiten · ocena igrača“ (09) nije u mapi ekrana, ali je opisan u Toku 4 (korak 5). Ekran „Otkazivanje“ iz mape je wireframe „Kapiten · novi termin“ (05). Odluka o mapi ostavljena za kasnije.

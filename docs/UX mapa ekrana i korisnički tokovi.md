@@ -10,14 +10,14 @@ Proizvod ima tri ulaza, a samo menadžer ima pravu aplikaciju; kapiten i slobodn
 
 **Menadžer upravlja balonom, kapiteni i igrači samo odgovaraju preko linka**
 
-| Menadžer (web, računar · 7 ekrana) | Kapiten (link, telefon · 5 ekrana) | Slobodni igrač (link ili QR, telefon · 2 ekrana) |
+| Menadžer (web, računar · 7 ekrana) | Kapiten (link, telefon · 6 ekrana) | Slobodni igrač (link ili QR, telefon · 2 ekrana) |
 | --- | --- | --- |
 | Postavka balona | Početna: sledeći meč | Prijava |
 | Pregled | Dostupnost | Moje ocene i komentari |
-| Kolo | Otkazivanje | |
+| Kolo | Otkazivanje: novi termin | |
 | Lige | Fali igrač | |
 | Ekipe i kapiteni | Raspored ekipe | |
-| Slobodni igrači | | |
+| Slobodni igrači | Ocena igrača | |
 | Podešavanja | | |
 
 Wireframe-ovi kreću od ekrana Kolo i Početna kapitena, jer se na njima dešava najviše posla.
