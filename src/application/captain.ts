@@ -117,6 +117,7 @@ export type CaptainMatchView = {
   proposedSlot: SlotRef | null;
   proposedCourtName: string | null;
   proposedByMe: boolean;
+  /** What the captain should do by when, e.g. "Potvrdite do ponedeljka, 7. dec u 20:00". */
   deadline: string;
   policy: CancellationPolicy;
 };
@@ -130,6 +131,7 @@ function toView(
 ): CaptainMatchView {
   const side = sideOf(match, session.team.id);
   const { settings } = session.venue;
+  const deadlines = roundDeadlines(round.weekStart, settings);
   return {
     id: match.id,
     roundNumber: round.number,
@@ -144,7 +146,10 @@ function toView(
     proposedSlot: match.proposedSlot,
     proposedCourtName: match.proposedSlot ? courtName(session.courts, match.proposedSlot) : null,
     proposedByMe: match.proposedBy === side,
-    deadline: formatDeadline(roundDeadlines(round.weekStart, settings).confirmDeadline),
+    deadline:
+      deps.clock.now() < deadlines.confirmBy
+        ? `Potvrdite do ${formatDeadline(deadlines.confirmDeadline)}`
+        : "Rok za potvrdu je prošao, potvrdite što pre",
     policy: cancellationPolicy(match, deps.clock.now(), settings.freeCancellationHours),
   };
 }

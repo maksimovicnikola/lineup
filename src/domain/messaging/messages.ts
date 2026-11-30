@@ -13,7 +13,13 @@ import {
  * an SMS or a push notification; nothing here names a channel.
  */
 export type NeutralMessage = {
-  kind: "group_announcement" | "reminder" | "new_slot_proposal" | "player_request" | "direct";
+  kind:
+    | "group_announcement"
+    | "reminder"
+    | "availability_reminder"
+    | "new_slot_proposal"
+    | "player_request"
+    | "direct";
   recipient: { name: string; phone: PhoneNumber | null };
   title: string;
   body: string;
@@ -43,21 +49,44 @@ export function renderGroupMessage(
     .replaceAll("{link}", values.link);
 }
 
+/** `deadline` is null once the deadline has passed. */
 export function reminderMessage(input: {
   recipient: NeutralMessage["recipient"];
   teamName: string;
   opponentName: string;
   slot: MessageSlot;
-  deadline: LocalDateTime;
+  deadline: LocalDateTime | null;
   link: string;
 }): NeutralMessage {
+  const ask = input.deadline
+    ? `Potvrdite do ${formatDeadline(input.deadline)}`
+    : "Rok za potvrdu je prošao, potvrdite što pre";
   return {
     kind: "reminder",
     recipient: input.recipient,
     title: "Potvrdite meč",
     body:
       `${input.teamName} – ${input.opponentName}, ${formatMessageSlot(input.slot)}. ` +
-      `Potvrdite do ${formatDeadline(input.deadline)}: ${input.link}`,
+      `${ask}: ${input.link}`,
+    link: input.link,
+  };
+}
+
+/** `lock` is null once availability is locked for the coming round. */
+export function availabilityReminderMessage(input: {
+  recipient: NeutralMessage["recipient"];
+  teamName: string;
+  lock: LocalDateTime | null;
+  link: string;
+}): NeutralMessage {
+  const until = input.lock ? `, do ${formatDeadline(input.lock)}` : "";
+  return {
+    kind: "availability_reminder",
+    recipient: input.recipient,
+    title: "Unesite dostupnost",
+    body:
+      `${input.teamName}: označite kada možete da igrate${until}. ` +
+      `Bez toga ekipa ne dobija termin: ${input.link}`,
     link: input.link,
   };
 }

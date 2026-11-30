@@ -161,6 +161,17 @@ export function localDateOf(instant: Date, timeZone = VENUE_TIME_ZONE): IsoDate 
   return new Intl.DateTimeFormat("en-CA", { timeZone }).format(instant);
 }
 
+/** The date and time of an instant on the venue's wall clock. */
+export function localDateTimeOf(instant: Date, timeZone = VENUE_TIME_ZONE): LocalDateTime {
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(instant);
+  return { date: localDateOf(instant, timeZone), time };
+}
+
 export function weekdayName(weekday: Weekday): string {
   return WEEKDAY_LONG[weekday - 1] ?? "";
 }

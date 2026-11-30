@@ -7,6 +7,7 @@ import {
   formatDayMonthShort,
   isWeekday,
   isoWeekday,
+  localDateTimeOf,
   mondayOf,
   parseTime,
   sortWeekdays,
@@ -46,6 +47,17 @@ describe("calendar", () => {
   it("converts Belgrade local time to an instant, respecting DST", () => {
     expect(zonedToInstant("2026-12-08", "21:00").toISOString()).toBe("2026-12-08T20:00:00.000Z");
     expect(zonedToInstant("2026-07-08", "21:00").toISOString()).toBe("2026-07-08T19:00:00.000Z");
+  });
+
+  it("reads an instant on the Belgrade wall clock", () => {
+    expect(localDateTimeOf(new Date("2026-12-08T07:00:00Z"))).toEqual({
+      date: "2026-12-08",
+      time: "08:00",
+    });
+    expect(localDateTimeOf(new Date("2026-07-08T22:30:00Z"))).toEqual({
+      date: "2026-07-09",
+      time: "00:30",
+    });
   });
 
   it("formats dates in Serbian", () => {

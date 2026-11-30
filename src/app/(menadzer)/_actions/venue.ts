@@ -30,6 +30,7 @@ function settingsOf(form: FormData): VenueSettings {
       "reminderHours",
       DEFAULT_SETTINGS.reminderHoursBeforeDeadline,
     ),
+    escalationHours: numberOr(form, "escalationHours", DEFAULT_SETTINGS.escalationHours),
     freeCancellationHours: numberOr(
       form,
       "freeCancellationHours",

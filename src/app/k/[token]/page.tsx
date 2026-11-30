@@ -100,7 +100,7 @@ function NextMatch({ token, match }: { token: string; match: CaptainMatchView })
         time={match.slot?.time ?? "—"}
         court={match.courtName}
         status={<StatusDot muted={line.muted}>{line.text}</StatusDot>}
-        deadline={awaitsAnswer ? `Potvrdite do ${match.deadline}` : undefined}
+        deadline={awaitsAnswer ? match.deadline : undefined}
       />
       <div className="lu-stack">
         <Actions token={token} match={match} />

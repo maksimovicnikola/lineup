@@ -1,4 +1,5 @@
 import {
+  confirmOnBehalf,
   isConfirmedBy,
   matchStart,
   otherSide,
@@ -23,6 +24,7 @@ import {
   weekdayName,
   weekdayShort,
   type IsoDate,
+  type LocalDateTime,
 } from "@/domain/time/calendar";
 import { roundDeadlines, type RoundDeadlines } from "@/domain/venue/venue-settings";
 import { AppError } from "./errors";
@@ -127,7 +129,7 @@ function slotPhrase(week: WeekContext, slot: SlotRef): string {
 }
 
 export type OverviewAction = {
-  kind: "needs_decision" | "new_slot_proposal" | "late_cancellation";
+  kind: "needs_decision" | "new_slot_proposal" | "late_cancellation" | "overdue";
   matchId: string;
   roundId: string;
   roundNumber: number;
@@ -138,6 +140,8 @@ export type OverviewAction = {
   text: string;
   /** Team that still has to hear about a proposal. */
   notifyTeamName: string | null;
+  /** Past the second deadline: the button that confirms for the captains who did not answer. */
+  confirmLabel: string | null;
 };
 
 export type WaitingRow = {
@@ -158,7 +162,30 @@ function hoursBeforeStart(slot: SlotRef, at: string): number {
   return Math.max(0, Math.round((matchStart(slot).getTime() - Date.parse(at)) / 3_600_000));
 }
 
-function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null {
+function isWaiting(match: MatchRecord): boolean {
+  return match.status === "pending" || match.status === "reschedule_proposed";
+}
+
+/** The second deadline has passed and a captain still has not answered. */
+function isOverdue(match: MatchRecord, week: WeekContext, now: Date): boolean {
+  return isWaiting(match) && week.deadlines !== null && week.deadlines.escalateAt <= now;
+}
+
+function overdueText(match: MatchRecord, week: WeekContext, missing: readonly string[]): string {
+  const next = "Potvrdite u ime ekipe, postavite drugi termin ili prebacite meč u sledeće kolo.";
+  if (match.status === "reschedule_proposed" && match.proposedSlot && match.proposedBy) {
+    const proposer = teamName(week, teamOn(match, match.proposedBy));
+    return (
+      `Ekipa ${missing.join(" i ")} nije odgovorila na predlog ekipe ${proposer}: ` +
+      `${slotPhrase(week, match.proposedSlot)}. ${next}`
+    );
+  }
+  const slot = match.slot ? `: ${slotPhrase(week, match.slot)}` : "";
+  const who = missing.length === 1 ? `Ekipa ${missing[0]}` : "Nijedna ekipa";
+  return `${who} nije potvrdila termin${slot}. ${next}`;
+}
+
+function actionFor(match: MatchRecord, week: WeekContext, now: Date): OverviewAction | null {
   const home = teamName(week, match.homeTeamId);
   const away = teamName(week, match.awayTeamId);
   const league = leagueName(week, match.leagueId);
@@ -171,6 +198,7 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
     leagueName: league,
     matchLabel: `${home} – ${away}`,
     notifyTeamName: null,
+    confirmLabel: null,
   };
 
   if (match.status === "needs_decision") {
@@ -196,6 +224,20 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
       text:
         `Ekipa ${by} je otkazala${hours}, depozit se zadržava. ` +
         `Termin ostaje prazan: ${slotPhrase(week, match.slot)}.`,
+    };
+  }
+  if (isOverdue(match, week, now)) {
+    const sides: readonly Side[] = ["home", "away"];
+    const missing = sides
+      .filter((side) => !isConfirmedBy(match, side))
+      .map((side) => teamName(week, teamOn(match, side)));
+    return {
+      ...base,
+      kind: "overdue",
+      title: `Rok je prošao · ${league}`,
+      text: overdueText(match, week, missing),
+      confirmLabel:
+        missing.length === 1 ? `Potvrdi u ime ekipe ${missing[0]}` : "Potvrdi u ime obe ekipe",
     };
   }
   if (
@@ -267,7 +309,7 @@ function searchRows(match: MatchRecord, week: WeekContext, now: Date): SearchRow
 
 /** One row per captain who still has to confirm the match. */
 function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
-  if (match.status !== "pending" && match.status !== "reschedule_proposed") return [];
+  if (!isWaiting(match)) return [];
   const league = leagueName(week, match.leagueId);
   const slot = match.proposedSlot ?? match.slot;
   const when = slot ? ` · ${weekdayShort(isoWeekday(slot.date))} ${slot.time}` : "";
@@ -296,7 +338,7 @@ function summarize(week: WeekContext, now: Date) {
   for (const match of week.matches) {
     if (match.status === "confirmed") confirmed += 1;
     searching.push(...searchRows(match, week, now));
-    const action = actionFor(match, week);
+    const action = actionFor(match, week, now);
     if (action) {
       actions.push(action);
       continue;
@@ -330,12 +372,27 @@ function roundLabel(rounds: readonly Round[]): string {
   return `${numbers.length === 1 ? `Kolo ${numbers[0]}` : `Kola ${numbers.join(", ")}`} · sve lige`;
 }
 
+/** "danas u 20:00", "uto 8. dec u 08:00" */
+function dayAndTime(at: LocalDateTime, today: IsoDate): string {
+  return `${at.date === today ? "danas" : formatDateShort(at.date)} u ${at.time}`;
+}
+
+function deadlineLabel(week: WeekContext, now: Date): string | null {
+  const { deadlines } = week;
+  if (!deadlines) return null;
+  if (now < deadlines.confirmBy) return `rok ${dayAndTime(deadlines.confirmDeadline, week.date)}`;
+  if (now < deadlines.escalateAt) {
+    return `rok je prošao · odluka ${dayAndTime(deadlines.escalateDeadline, week.date)}`;
+  }
+  return "rok je prošao";
+}
+
 export async function getOverview(deps: Deps, venueId: string) {
   const week = await currentWeek(deps, venueId);
-  const { actions, waiting, searching, kpis } = summarize(week, deps.clock.now());
-  const deadline = week.deadlines?.confirmDeadline;
+  const now = deps.clock.now();
+  const { actions, waiting, searching, kpis } = summarize(week, now);
   const hoursToDeadline = week.deadlines
-    ? (week.deadlines.confirmBy.getTime() - deps.clock.now().getTime()) / 3_600_000
+    ? (week.deadlines.confirmBy.getTime() - now.getTime()) / 3_600_000
     : null;
   return {
     setupCompleted: week.venue.setupCompleted,
@@ -345,16 +402,19 @@ export async function getOverview(deps: Deps, venueId: string) {
     actions,
     waiting,
     searching,
-    deadlineLabel: deadline
-      ? deadline.date === week.date
-        ? `rok danas u ${deadline.time}`
-        : `rok ${formatDateShort(deadline.date)} u ${deadline.time}`
-      : null,
+    deadlineLabel: deadlineLabel(week, now),
+    /** Close to the deadline or past it: reminders matter now. */
     reminderDue:
       hoursToDeadline !== null &&
       hoursToDeadline <= week.venue.settings.reminderHoursBeforeDeadline,
     channelLabel: deps.channel.label,
   };
+}
+
+/** Past the second deadline, the manager confirms for the captains who did not answer. */
+export async function confirmForTeams(deps: Deps, venueId: string, matchId: string) {
+  const match = await loadMatch(deps, venueId, matchId);
+  await saveChange(deps, match, confirmOnBehalf(match), BY_MANAGER);
 }
 
 export async function forwardProposal(
@@ -413,12 +473,13 @@ export async function remindTeam(
     loadTeam(deps, venueId, teamId),
     loadTeam(deps, venueId, teamOn(match, otherSide(side))),
   ]);
+  const deadlines = roundDeadlines(round.weekStart, venue.settings);
   const message = reminderMessage({
     recipient: captainRecipient(team),
     teamName: team.name,
     opponentName: opponent.name,
     slot: messageSlot(courts, slot),
-    deadline: roundDeadlines(round.weekStart, venue.settings).confirmDeadline,
+    deadline: deps.clock.now() < deadlines.confirmBy ? deadlines.confirmDeadline : null,
     link: captainLink(deps, team),
   });
   return prepareMessage(deps, venueId, message, matchId);
@@ -426,12 +487,15 @@ export async function remindTeam(
 
 export async function remindAll(deps: Deps, venueId: string): Promise<PreparedDelivery> {
   const week = await currentWeek(deps, venueId);
-  const { waiting } = summarize(week, deps.clock.now());
+  const now = deps.clock.now();
+  const { waiting } = summarize(week, now);
   if (waiting.length === 0 || !week.deadlines) throw new AppError("Sve ekipe su potvrdile.");
   const names = [...new Set(waiting.map((row) => row.teamName))].join(", ");
-  const text =
-    `Podsetnik: još nisu potvrdile ekipe ${names}. ` +
-    `Potvrdite meč preko svog ličnog linka do ${formatDeadline(week.deadlines.confirmDeadline)}.`;
+  const ask =
+    now < week.deadlines.confirmBy
+      ? `Potvrdite meč preko svog ličnog linka do ${formatDeadline(week.deadlines.confirmDeadline)}.`
+      : "Rok je prošao: potvrdite meč preko svog ličnog linka što pre, inače odluku donosi menadžer.";
+  const text = `Podsetnik: još nisu potvrdile ekipe ${names}. ${ask}`;
   return prepareGroupMessage(deps, venueId, {
     kind: "group_reminder",
     groupName: "Grupa kapitena",

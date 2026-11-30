@@ -3,6 +3,7 @@ import {
   addDays,
   dateOfWeekday,
   isValidTime,
+  localDateTimeOf,
   parseTime,
   zonedToInstant,
   type IsoDate,
@@ -20,6 +21,8 @@ export type VenueSettings = SlotSettings & {
   confirmTime: LocalTime;
   /** Koliko sati pre roka se na Pregledu ističe podsetnik. */
   reminderHoursBeforeDeadline: number;
+  /** Drugi rok: toliko sati posle roka za potvrdu meč bez potvrde ide menadžeru na odluku. */
+  escalationHours: number;
   /** Otkazivanje do ovoliko sati pre meča je bez troška. */
   freeCancellationHours: number;
   /** Šablon poruke za Viber grupu; {kolo}, {liga}, {rok} i {link} se popunjavaju sami. */
@@ -39,27 +42,40 @@ export const DEFAULT_SETTINGS: VenueSettings = {
   confirmWeekday: 1,
   confirmTime: "20:00",
   reminderHoursBeforeDeadline: 12,
+  escalationHours: 12,
   freeCancellationHours: 24,
   groupMessageTemplate: DEFAULT_GROUP_MESSAGE,
 };
 
+/** Each instant comes with its reading on the venue's wall clock, for messages and labels. */
 export type RoundDeadlines = {
   lockAt: Date;
+  lockDeadline: LocalDateTime;
   confirmBy: Date;
-  /** `confirmBy` on the venue's wall clock, for messages and labels. */
   confirmDeadline: LocalDateTime;
+  /** After this, a match nobody confirmed goes to the manager. */
+  escalateAt: Date;
+  escalateDeadline: LocalDateTime;
 };
 
 export function roundDeadlines(weekStart: IsoDate, settings: VenueSettings): RoundDeadlines {
-  const lockDate = dateOfWeekday(addDays(weekStart, -7), settings.lockWeekday);
+  const lockDeadline = {
+    date: dateOfWeekday(addDays(weekStart, -7), settings.lockWeekday),
+    time: settings.lockTime,
+  };
   const confirmDeadline = {
     date: dateOfWeekday(weekStart, settings.confirmWeekday),
     time: settings.confirmTime,
   };
+  const confirmBy = zonedToInstant(confirmDeadline.date, confirmDeadline.time);
+  const escalateAt = new Date(confirmBy.getTime() + settings.escalationHours * 3_600_000);
   return {
-    lockAt: zonedToInstant(lockDate, settings.lockTime),
-    confirmBy: zonedToInstant(confirmDeadline.date, confirmDeadline.time),
+    lockAt: zonedToInstant(lockDeadline.date, lockDeadline.time),
+    lockDeadline,
+    confirmBy,
     confirmDeadline,
+    escalateAt,
+    escalateDeadline: localDateTimeOf(escalateAt),
   };
 }
 
@@ -85,6 +101,9 @@ export function validateSettings(settings: VenueSettings): string[] {
   if (settings.freeCancellationHours < 0 || settings.freeCancellationHours > 168) {
     errors.push("Otkazivanje bez troška mora biti između 0 i 168 sati.");
   }
+  if (settings.escalationHours < 1 || settings.escalationHours > 72) {
+    errors.push("Drugi rok mora biti 1 do 72 sata posle roka za potvrdu.");
+  }
   if (!isValidTime(settings.lockTime) || !isValidTime(settings.confirmTime)) {
     errors.push("Unesite rokove u obliku 20:00.");
     return errors;
@@ -100,6 +119,8 @@ export function validateSettings(settings: VenueSettings): string[] {
     }
     if (deadlines.confirmBy.getTime() >= firstMatch.getTime()) {
       errors.push("Rok za potvrdu mora biti pre prvog meča u kolu.");
+    } else if (deadlines.escalateAt.getTime() >= firstMatch.getTime()) {
+      errors.push("Drugi rok mora biti pre prvog meča u kolu.");
     }
   }
   if (!settings.groupMessageTemplate.trim()) errors.push("Šablon poruke ne sme biti prazan.");

@@ -50,9 +50,14 @@ describe("captain link", () => {
       opponentConfirmed: true,
       confirmed: false,
       status: "pending",
-      deadline: "ponedeljka, 7. dec u 20:00",
+      deadline: "Potvrdite do ponedeljka, 7. dec u 20:00",
       courtName: expect.stringMatching(/^Teren \d$/),
     });
+
+    ctx.clock.set(new Date("2026-12-07T19:30:00Z"));
+    expect((await captainHome(ctx.deps, homeToken)).next?.deadline).toBe(
+      "Rok za potvrdu je prošao, potvrdite što pre",
+    );
   });
 
   it("confirms the match when both captains accept and records history", async () => {

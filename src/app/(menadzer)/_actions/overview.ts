@@ -1,6 +1,12 @@
 "use server";
 
-import { forwardProposal, markDepositUsed, remindAll, remindTeam } from "@/application/overview";
+import {
+  confirmForTeams,
+  forwardProposal,
+  markDepositUsed,
+  remindAll,
+  remindTeam,
+} from "@/application/overview";
 import { asManager } from "@/server/action";
 import type { ActionResult, Delivery } from "@/ui/action-result";
 
@@ -21,4 +27,8 @@ export async function forwardProposalAction(matchId: string): Promise<ActionResu
 
 export async function markDepositUsedAction(matchId: string) {
   return asManager(({ deps, venueId }) => markDepositUsed(deps, venueId, matchId));
+}
+
+export async function confirmForTeamsAction(matchId: string) {
+  return asManager(({ deps, venueId }) => confirmForTeams(deps, venueId, matchId));
 }

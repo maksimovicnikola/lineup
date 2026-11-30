@@ -61,6 +61,7 @@ const settingsShape = {
   confirmWeekday: weekday,
   confirmTime: z.string(),
   reminderHoursBeforeDeadline: z.number(),
+  escalationHours: z.number(),
   freeCancellationHours: z.number(),
   groupMessageTemplate: z.string(),
 } satisfies Record<keyof VenueSettings, z.ZodType>;
