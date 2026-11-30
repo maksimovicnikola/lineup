@@ -40,6 +40,20 @@ describe("assignSlots", () => {
     expect(used).toEqual(["c1", "c2"]);
   });
 
+  it("never schedules one team twice at the same time", () => {
+    const keys = [availabilityKey(2, "19:00"), availabilityKey(2, "20:00")];
+    const result = assignSlots({
+      matches: [
+        { id: "m1", homeTeamId: "a", awayTeamId: "b" },
+        { id: "m2", homeTeamId: "a", awayTeamId: "c" },
+      ],
+      slots: [slot(TUE, "19:00", "c1"), slot(TUE, "19:00", "c2"), slot(TUE, "20:00", "c1")],
+      teams: ["a", "b", "c"].map((id) => team(id, keys)),
+    });
+    const times = [...result.assignments.values()].map((s) => s.time).sort();
+    expect(times).toEqual(["19:00", "20:00"]);
+  });
+
   it("reports matches whose teams share no available slot", () => {
     const result = assignSlots({
       matches: [{ id: "m1", homeTeamId: "a", awayTeamId: "b" }],

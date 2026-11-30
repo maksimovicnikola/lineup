@@ -59,6 +59,36 @@ export type RoundPlan = {
   decisions: RoundDecision[];
 };
 
+export type SwapSuggestion<P extends Pair = Pair> = { other: P; pairs: [Pair, Pair] };
+
+/** Re-pairings of `pair` with one other pair where both new pairs are allowed by `canPair`. */
+export function suggestSwaps<P extends Pair>(
+  pair: Pair,
+  others: readonly P[],
+  canPair: (home: string, away: string) => boolean,
+): SwapSuggestion<P>[] {
+  const swaps: SwapSuggestion<P>[] = [];
+  for (const other of others) {
+    if (other === pair || (other.home === pair.home && other.away === pair.away)) continue;
+    const options: [Pair, Pair][] = [
+      [
+        { home: pair.home, away: other.home },
+        { home: pair.away, away: other.away },
+      ],
+      [
+        { home: pair.home, away: other.away },
+        { home: pair.away, away: other.home },
+      ],
+    ];
+    for (const option of options) {
+      if (option.every((candidate) => canPair(candidate.home, candidate.away))) {
+        swaps.push({ other, pairs: option });
+      }
+    }
+  }
+  return swaps;
+}
+
 export function planRound(input: PlanRoundInput): RoundPlan {
   const teams = new Map(input.teams.map((team) => [team.id, team]));
   const matches = input.pairs.map((pair, index) => ({ ...pair, id: String(index) }));
@@ -75,24 +105,7 @@ export function planRound(input: PlanRoundInput): RoundPlan {
 
   const decisions: RoundDecision[] = result.unscheduled.map((id) => {
     const pair = input.pairs[Number(id)]!;
-    const swaps: [Pair, Pair][] = [];
-    for (const other of input.pairs) {
-      if (other === pair) continue;
-      const options: [Pair, Pair][] = [
-        [
-          { home: pair.home, away: other.home },
-          { home: pair.away, away: other.away },
-        ],
-        [
-          { home: pair.home, away: other.away },
-          { home: pair.away, away: other.home },
-        ],
-      ];
-      for (const option of options) {
-        if (option.every((candidate) => canPair(candidate.home, candidate.away)))
-          swaps.push(option);
-      }
-    }
+    const swaps = suggestSwaps(pair, input.pairs, canPair).map((swap) => swap.pairs);
     return { pair, swaps };
   });
 

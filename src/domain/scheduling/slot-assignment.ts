@@ -79,7 +79,14 @@ export function assignSlots(input: AssignSlotsInput): AssignSlotsResult {
     candidates.set(match.id, options);
   }
 
+  const byId = new Map(input.matches.map((match) => [match.id, match]));
   const used = new Set<string>();
+  const busy = new Set<string>();
+  const busyKeys = (matchId: string, slot: SlotRef) => {
+    const match = byId.get(matchId)!;
+    const at = `${slot.date}T${slot.time}`;
+    return [`${match.homeTeamId}@${at}`, `${match.awayTeamId}@${at}`];
+  };
   const current = new Map<string, Candidate>();
   let best = { assigned: -1, cost: Number.POSITIVE_INFINITY, picks: new Map<string, Candidate>() };
   let steps = 0;
@@ -88,7 +95,10 @@ export function assignSlots(input: AssignSlotsInput): AssignSlotsResult {
     remaining
       .map((id) => ({
         id,
-        options: (candidates.get(id) ?? []).filter((option) => !used.has(option.key)),
+        options: (candidates.get(id) ?? []).filter(
+          (option) =>
+            !used.has(option.key) && !busyKeys(id, option.slot).some((key) => busy.has(key)),
+        ),
       }))
       .sort((a, b) => a.options.length - b.options.length);
 
@@ -108,10 +118,13 @@ export function assignSlots(input: AssignSlotsInput): AssignSlotsResult {
     if (!next) return;
     const rest = remaining.filter((id) => id !== next.id);
     for (const option of next.options) {
+      const teamKeys = busyKeys(next.id, option.slot);
       used.add(option.key);
+      teamKeys.forEach((key) => busy.add(key));
       current.set(next.id, option);
       search(rest, cost + option.cost);
       current.delete(next.id);
+      teamKeys.forEach((key) => busy.delete(key));
       used.delete(option.key);
       if (steps > maxSteps) return;
     }
