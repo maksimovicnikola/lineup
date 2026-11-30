@@ -115,6 +115,18 @@ export function RoundBoardView({
     if (selected) run(() => moveMatchAction(selected.id, slot), setWarnings);
   };
 
+  const postponeChoice = (matchId: string) => (
+    <button
+      type="button"
+      className="lu-choice"
+      disabled={pending}
+      onClick={() => run(() => postponeAction(matchId))}
+    >
+      <strong>Prebaci u sledeće kolo</strong>
+      <span>Meč se dodaje rasporedu kola {board.round.number + 1}.</span>
+    </button>
+  );
+
   return (
     <div className="lu-columns lu-columns--aside">
       <section aria-label="Raspored kola" className="lu-stack" aria-busy={pending}>
@@ -198,15 +210,7 @@ export function RoundBoardView({
               <strong>Postavi termin ručno</strong>
               <span>Vi birate slobodan termin, kapiteni ga potvrđuju.</span>
             </button>
-            <button
-              type="button"
-              className="lu-choice"
-              disabled={pending}
-              onClick={() => run(() => postponeAction(decision.match.id))}
-            >
-              <strong>Prebaci u sledeće kolo</strong>
-              <span>Meč se dodaje rasporedu kola {board.round.number + 1}.</span>
-            </button>
+            {postponeChoice(decision.match.id)}
           </div>
         )}
         {selected && selected.slot && (
@@ -218,15 +222,7 @@ export function RoundBoardView({
               {STATUS_LABEL[selected.status]}. Izaberite slobodan termin u rasporedu.
               {board.round.status === "sent" && " Kapiteni ponovo potvrđuju novi termin."}
             </p>
-            <button
-              type="button"
-              className="lu-choice"
-              disabled={pending}
-              onClick={() => run(() => postponeAction(selected.id))}
-            >
-              <strong>Prebaci u sledeće kolo</strong>
-              <span>Meč se dodaje rasporedu kola {board.round.number + 1}.</span>
-            </button>
+            {postponeChoice(selected.id)}
           </div>
         )}
         <div className="lu-card lu-card--muted">
