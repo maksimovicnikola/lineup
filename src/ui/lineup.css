@@ -34,6 +34,15 @@
   font: var(--text-caption);
   color: var(--ink-muted);
 }
+.lu-center {
+  text-align: center;
+}
+.lu-block {
+  display: block;
+}
+.lu-grow {
+  flex: 1;
+}
 .lu-strong {
   font: var(--text-body-strong);
 }
@@ -49,6 +58,7 @@
 
 /* Logo: text until a real mark exists. Lime on nav tile in light theme, on bg in dark. */
 .lu-logo {
+  width: fit-content;
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-3);
@@ -192,6 +202,9 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+}
+.lu-stack--tight {
+  gap: var(--space-1);
 }
 .lu-stack--lg {
   gap: var(--space-6);
@@ -562,6 +575,7 @@ button.lu-choice:focus-visible {
   flex-wrap: wrap;
 }
 .lu-chip {
+  position: relative;
   min-height: var(--touch-min);
   padding: 0 var(--space-3);
   border-radius: var(--radius-m);
@@ -602,6 +616,11 @@ button.lu-choice:focus-visible {
 }
 .lu-chip input {
   accent-color: var(--ink);
+}
+.lu-chip--radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Segmented control */

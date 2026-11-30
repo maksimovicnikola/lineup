@@ -9,11 +9,15 @@ export function ActionButton({
   action,
   children,
   variant = "secondary",
+  size,
+  block,
   confirm,
 }: {
   action: () => Promise<ActionResult<unknown>>;
   children: ReactNode;
   variant?: ButtonVariant;
+  size?: "m" | "l";
+  block?: boolean;
   confirm?: string;
 }) {
   const [pending, startTransition] = useTransition();
@@ -22,7 +26,7 @@ export function ActionButton({
     <>
       <button
         type="button"
-        className={buttonClass({ variant })}
+        className={buttonClass({ variant, size, block })}
         disabled={pending}
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
