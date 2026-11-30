@@ -18,6 +18,6 @@ Putanje:
 - Principi i ton: `design/reflektor/README.md`
 - Komponente: `design/reflektor/components/bundle.css`, `design/reflektor/components/<Naziv>/README.md` i `preview.html`
 - Specifikacije: `design/reflektor/api/components/<Naziv>.md`
-- Wireframe-ovi: nisu u repou (trenutno `~/Downloads/Balon liga – wireframe-ovi.html`); ako zadatak traži wireframe, pitaj korisnika za putanju.
+- Wireframe-ovi: `design/wireframes/balon-liga-wireframe-ovi.html` (spakovan HTML, nije čitljiv kao tekst i u `.cursorignore` je; za izgled ekrana oslanjaj se na UX mapu i Reflektor, a po potrebi traži od korisnika screenshot).
 
 Tekst u UI: srpski latinica, kapitenima „ti“, menadžeru „vi“, bez oblika po rodu („Potvrđeno“), dugme kaže akciju sa objektom, rokovi sa danom i satom.
