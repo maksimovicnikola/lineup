@@ -26,6 +26,7 @@ import { addDays, formatDateLong, type IsoDate } from "@/domain/time/calendar";
 import { roundDeadlines } from "@/domain/venue/venue-settings";
 import { availabilityLock, lacksAvailability, type AvailabilityLock } from "./availability";
 import { AppError, requireFound } from "./errors";
+import { roundHistory, type HistoryEntry } from "./history";
 import { loadMatch, loadRound, loadVenue, nameMap, today } from "./lookups";
 import { BY_MANAGER, saveChange } from "./match-changes";
 import { prepareGroupMessage } from "./messaging";
@@ -276,6 +277,8 @@ export type RoundBoard = {
   decisions: BoardDecision[];
   missingAvailability: Pick<Team, "id" | "name" | "captainName">[];
   availabilityLock: AvailabilityLock;
+  /** History of each match, by match id; empty until the round is sent. */
+  history: Record<string, HistoryEntry[]>;
   stats: {
     scheduled: number;
     total: number;
@@ -347,7 +350,11 @@ function boardDecisions(
     }));
 }
 
-function roundBoard(ctx: RoundContext, now: Date): RoundBoard {
+function roundBoard(
+  ctx: RoundContext,
+  now: Date,
+  history: Record<string, HistoryEntry[]>,
+): RoundBoard {
   const names = nameMap(ctx.teams);
   const matches = ctx.matches
     .filter((match) => match.status !== "postponed")
@@ -370,6 +377,7 @@ function roundBoard(ctx: RoundContext, now: Date): RoundBoard {
       .filter(lacksAvailability)
       .map(({ id, name, captainName }) => ({ id, name, captainName })),
     availabilityLock: availabilityLock(ctx.round.weekStart, ctx.venue.settings, now),
+    history,
     stats: {
       scheduled: matches.filter((match) => match.slot).length,
       total: matches.length,
@@ -410,7 +418,13 @@ export async function openRoundBoard(
     : roundToOpen(league, teams.length, rounds, today(deps));
   const round = await ensureRound(deps, venueId, league, number);
   const ctx = await loadRoundContext(deps, venueId, round);
-  return { kind: "board", board: roundBoard(ctx, deps.clock.now()) };
+  const history = await roundHistory(deps, venueId, {
+    round,
+    matches: ctx.matches,
+    teamNames: nameMap(ctx.teams),
+    courts: ctx.courts,
+  });
+  return { kind: "board", board: roundBoard(ctx, deps.clock.now(), history) };
 }
 
 async function contextOf(deps: Deps, venueId: string, match: MatchRecord) {

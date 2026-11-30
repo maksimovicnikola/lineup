@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition, type CSSProperties } from "react";
+import type { HistoryEntry } from "@/application/history";
 import type { BoardCell, BoardMatch, RoundBoard } from "@/application/rounds";
 import { slotId, type SlotRef } from "@/domain/scheduling/slots";
 import type { ActionResult } from "@/ui/action-result";
@@ -79,6 +80,28 @@ function Cell({
       </strong>
       <span>{match.status === "draft" ? leagueName : STATUS_LABEL[match.status]}</span>
     </button>
+  );
+}
+
+function MatchHistory({ entries }: { entries: HistoryEntry[] }) {
+  if (entries.length === 0) return null;
+  return (
+    <section className="lu-card" aria-labelledby="istorija">
+      <h2 id="istorija" className="lu-section-title">
+        Istorija meča
+      </h2>
+      <ol className="lu-history">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <span>{entry.text}</span>
+            <span className="lu-muted">
+              {entry.when}
+              {entry.via && ` · ${entry.via}`}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -225,6 +248,7 @@ export function RoundBoardView({
             {postponeChoice(selected.id)}
           </div>
         )}
+        {selected && <MatchHistory entries={board.history[selected.id] ?? []} />}
         <div className="lu-card lu-card--muted">
           <p>
             Posle slanja kapiteni potvrđuju preko svog linka. Status svakog meča pratite na{" "}
