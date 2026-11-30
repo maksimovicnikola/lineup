@@ -71,7 +71,7 @@ describe("overview", () => {
     const overview = await getOverview(ctx.deps, ctx.venue.id);
     const action = overview.actions.find((item) => item.matchId === match.id)!;
     expect(action.kind).toBe("late_cancellation");
-    expect(action.text).toContain("otkazao 18 h pre meča");
+    expect(action.text).toContain("je otkazala 18 h pre meča");
 
     await markDepositUsed(ctx.deps, ctx.venue.id, match.id);
     const after = await getOverview(ctx.deps, ctx.venue.id);

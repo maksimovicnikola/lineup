@@ -74,6 +74,7 @@ export type OverviewAction = {
   kind: "needs_decision" | "new_slot_proposal" | "late_cancellation";
   matchId: string;
   roundId: string;
+  roundNumber: number;
   leagueId: string;
   leagueName: string;
   title: string;
@@ -109,6 +110,7 @@ export async function getOverview(deps: Deps, venueId: string) {
     const base = {
       matchId: match.id,
       roundId: match.roundId,
+      roundNumber: week.rounds.find((round) => round.id === match.roundId)?.number ?? 0,
       leagueId: match.leagueId,
       leagueName: leagueName(match.leagueId),
       matchLabel: `${home} – ${away}`,
@@ -126,7 +128,7 @@ export async function getOverview(deps: Deps, venueId: string) {
         kind: "needs_decision",
         title: `Traži odluku · ${base.leagueName}`,
         text: slot
-          ? `Nijedan slobodan termin ne odgovara obema ekipama umesto ${slotPhrase(week.courts, slot)}.`
+          ? `Nijedan slobodan termin ne odgovara obema ekipama. Planirano: ${slotPhrase(week.courts, slot)}.`
           : "Ekipe nemaju zajednički termin u ovom kolu.",
       });
       continue;
@@ -149,8 +151,8 @@ export async function getOverview(deps: Deps, venueId: string) {
         kind: "late_cancellation",
         title: `Kasno otkazivanje · ${base.leagueName}`,
         text:
-          `${by} je otkazao${hours === null ? "" : ` ${hours} h pre meča`}, depozit se zadržava. ` +
-          `Termin ${slotPhrase(week.courts, match.slot)}, ostaje prazan.`,
+          `Ekipa ${by} je otkazala${hours === null ? "" : ` ${hours} h pre meča`}, depozit se zadržava. ` +
+          `Termin ostaje prazan: ${slotPhrase(week.courts, match.slot)}.`,
       });
       continue;
     }
@@ -166,8 +168,8 @@ export async function getOverview(deps: Deps, venueId: string) {
           kind: "new_slot_proposal",
           title: `Novi predlog termina · ${base.leagueName}`,
           text:
-            `${proposer} ne može ${original} i predlaže ` +
-            `${slotPhrase(week.courts, match.proposedSlot)}. ${other} još ne zna za predlog.`,
+            `Ekipa ${proposer} ne može ${original} i predlaže novi termin: ` +
+            `${slotPhrase(week.courts, match.proposedSlot)}. Ekipa ${other} još ne zna za predlog.`,
           notifyTeamName: other,
         });
         continue;

@@ -24,7 +24,7 @@ const BADGE: Record<OverviewAction["kind"], BadgeKind> = {
 };
 
 function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel: string }) {
-  const kolo = `/kolo?liga=${item.leagueId}`;
+  const kolo = `/kolo?liga=${item.leagueId}&kolo=${item.roundNumber}&mec=${item.matchId}`;
   return (
     <article className="lu-card">
       <div>

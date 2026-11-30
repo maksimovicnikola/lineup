@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import type { Clock, Deps } from "@/application/ports";
 import { ManualViberChannel } from "@/infrastructure/channels/viber";
@@ -31,6 +32,7 @@ export type ManagerContext = {
 };
 
 async function loadManager(): Promise<ManagerContext | null> {
+  await connection();
   const client = await sessionClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
@@ -58,7 +60,11 @@ export const requireManager = cache(async (): Promise<ManagerContext> => {
 
 export const findManager = cache(loadManager);
 
-/** For captain and player links; use cases verify the token before touching data. */
-export function linkDeps(): Deps {
+/**
+ * For captain and player links; use cases verify the token before touching data.
+ * Waits for the request, because use cases read the clock.
+ */
+export async function linkDeps(): Promise<Deps> {
+  await connection();
   return depsFor(serviceClient());
 }
