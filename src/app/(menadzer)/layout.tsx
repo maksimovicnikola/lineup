@@ -1,14 +1,14 @@
 import { Suspense } from "react";
-import { requireManager } from "@/server/deps";
+import { venueName } from "@/application/venue";
+import { requireManager } from "@/server/auth";
 import { SideNav } from "@/ui/SideNav";
 import { signOut } from "../ulaz/actions";
 
 async function VenueFooter() {
   const { deps, venueId, userEmail } = await requireManager();
-  const venue = await deps.repos.venues.get(venueId);
   return (
     <>
-      <span className="lu-strong">{venue?.name}</span>
+      <span className="lu-strong">{await venueName(deps, venueId)}</span>
       <span>Menadžer · {userEmail}</span>
       <form action={signOut}>
         <button type="submit">Odjavite se</button>

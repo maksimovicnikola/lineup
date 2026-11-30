@@ -1,18 +1,14 @@
-import { Suspense } from "react";
 import { playerProfile } from "@/application/players";
-import { linkDeps } from "@/server/deps";
+import { withLink } from "@/app/_shared/link";
+import { searchParam } from "@/app/_shared/params";
 import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
 import { Logo, Note } from "@/ui/primitives";
-import { Loading, withLink } from "@/app/_shared/link";
 import { leaveAction } from "./actions";
 
-type Props = PageProps<"/i/[token]">;
-
-async function Profile({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+export default async function PlayerPage({ params, searchParams }: PageProps<"/i/[token]">) {
   const [{ token }, query] = await Promise.all([params, searchParams]);
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const profile = await playerProfile(deps, token);
     const { player } = profile;
     return (
@@ -23,7 +19,7 @@ async function Profile({ params, searchParams }: Pick<Props, "params" | "searchP
             {profile.positionLabel} · {profile.venueName}
           </span>
         </div>
-        {query.nova === "1" && (
+        {searchParam(query, "nova") === "1" && (
           <Note>
             Prijavljeni ste. Sačuvajte ovaj link: preko njega menjate dane i vidite svoje ocene.
           </Note>
@@ -80,12 +76,4 @@ async function Profile({ params, searchParams }: Pick<Props, "params" | "searchP
       </>
     );
   });
-}
-
-export default function PlayerPage(props: Props) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Profile params={props.params} searchParams={props.searchParams} />
-    </Suspense>
-  );
 }

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState, useTransition, type CSSProperties } from "react";
 import type { BoardCell, BoardMatch, RoundBoard } from "@/application/rounds";
-import type { SlotRef } from "@/domain/scheduling/slots";
-import { Note, StatusBadge } from "@/ui/primitives";
-import { moveMatchAction, postponeAction, swapAction } from "../actions";
+import { slotId, type SlotRef } from "@/domain/scheduling/slots";
+import type { ActionResult } from "@/ui/action-result";
+import { FormError, Note, StatusBadge } from "@/ui/primitives";
+import { moveMatchAction, postponeAction, swapAction } from "../_actions/round";
 
 const STATUS_LABEL: Record<BoardMatch["status"], string> = {
   draft: "Predlog",
@@ -17,8 +18,6 @@ const STATUS_LABEL: Record<BoardMatch["status"], string> = {
   cancelled: "Otkazan",
   postponed: "Pomeren",
 };
-
-const slotKey = (slot: SlotRef) => `${slot.date}T${slot.time}@${slot.courtId}`;
 
 function Cell({
   cell,
@@ -100,26 +99,20 @@ export function RoundBoardView({
   const decision =
     board.decisions.find((item) => item.match.id === selectedId) ?? board.decisions[0] ?? null;
 
-  const run = (work: () => Promise<{ ok: true; data?: unknown } | { ok: false; error: string }>) =>
+  const run = <T,>(work: () => Promise<ActionResult<T>>, onDone?: (data: T) => void) =>
     startTransition(async () => {
       setError(null);
       const result = await work();
-      if (!result.ok) setError(result.error);
-      else setSelectedId(null);
-    });
-
-  const move = (slot: SlotRef) => {
-    if (!selected) return;
-    startTransition(async () => {
-      setError(null);
-      const result = await moveMatchAction(selected.id, slot);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setWarnings(result.data);
+      onDone?.(result.data);
       setSelectedId(null);
     });
+
+  const move = (slot: SlotRef) => {
+    if (selected) run(() => moveMatchAction(selected.id, slot), setWarnings);
   };
 
   return (
@@ -140,7 +133,7 @@ export function RoundBoardView({
                   <div className="lu-board__time">{row.time}</div>
                   {row.cells.map((cell) => (
                     <Cell
-                      key={slotKey(cell.slot)}
+                      key={slotId(cell.slot)}
                       cell={cell}
                       selected={cell.kind === "match" && cell.match.id === selectedId}
                       targeting={selected !== null}
@@ -161,11 +154,7 @@ export function RoundBoardView({
       </section>
 
       <aside className="lu-stack" aria-label="Odluke">
-        {error && (
-          <p role="alert" className="lu-error">
-            {error}
-          </p>
-        )}
+        <FormError error={error} />
         {warnings.length > 0 && (
           <div className="lu-card" role="status">
             <StatusBadge kind="late">Upozorenje</StatusBadge>
@@ -180,7 +169,7 @@ export function RoundBoardView({
               <StatusBadge kind="decide">Traži odluku</StatusBadge>
             </div>
             <h2 className="lu-section-title">
-              {decision.homeName} – {decision.awayName}
+              {decision.match.homeName} – {decision.match.awayName}
             </h2>
             <p className="lu-muted">Nemaju nijedan zajednički termin u ovom kolu.</p>
             {decision.swaps.slice(0, 2).map((swap, index) => (

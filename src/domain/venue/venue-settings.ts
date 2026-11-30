@@ -6,6 +6,7 @@ import {
   parseTime,
   zonedToInstant,
   type IsoDate,
+  type LocalDateTime,
   type LocalTime,
   type Weekday,
 } from "../time/calendar";
@@ -45,18 +46,20 @@ export const DEFAULT_SETTINGS: VenueSettings = {
 export type RoundDeadlines = {
   lockAt: Date;
   confirmBy: Date;
-  confirmByDate: IsoDate;
-  confirmByTime: LocalTime;
+  /** `confirmBy` on the venue's wall clock, for messages and labels. */
+  confirmDeadline: LocalDateTime;
 };
 
 export function roundDeadlines(weekStart: IsoDate, settings: VenueSettings): RoundDeadlines {
   const lockDate = dateOfWeekday(addDays(weekStart, -7), settings.lockWeekday);
-  const confirmByDate = dateOfWeekday(weekStart, settings.confirmWeekday);
+  const confirmDeadline = {
+    date: dateOfWeekday(weekStart, settings.confirmWeekday),
+    time: settings.confirmTime,
+  };
   return {
     lockAt: zonedToInstant(lockDate, settings.lockTime),
-    confirmBy: zonedToInstant(confirmByDate, settings.confirmTime),
-    confirmByDate,
-    confirmByTime: settings.confirmTime,
+    confirmBy: zonedToInstant(confirmDeadline.date, confirmDeadline.time),
+    confirmDeadline,
   };
 }
 

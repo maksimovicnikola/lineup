@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { listLeagues, type LeagueStatus } from "@/application/leagues";
-import { today } from "@/application/rounds";
-import { addDays, isoWeekday, mondayOf } from "@/domain/time/calendar";
-import { requireManager } from "@/server/deps";
+import { requireManager } from "@/server/auth";
 import { ButtonLink } from "@/ui/Button";
-import { FormDialog } from "@/ui/FormDialog";
-import { PageHeader, SelectField, StatusBadge, TextField, type BadgeKind } from "@/ui/primitives";
-import { createLeagueAction } from "../actions";
+import { PageHeader, StatusBadge, type BadgeKind } from "@/ui/primitives";
+import { NewLeagueDialog } from "../_components/NewLeagueDialog";
 
 export const metadata: Metadata = { title: "Lige · LineUp" };
 
@@ -20,39 +16,16 @@ const BADGE: Record<LeagueStatus, BadgeKind> = {
   not_started: "wait",
 };
 
-async function Leagues() {
+export default async function LeaguesPage() {
   const { deps, venueId } = await requireManager();
-  const { summary, leagues } = await listLeagues(deps, venueId);
-  const date = today(deps);
-  const nextMonday = isoWeekday(date) === 1 ? date : addDays(mondayOf(date), 7);
+  const { summary, leagues, newLeagueStart } = await listLeagues(deps, venueId);
 
   return (
     <>
       <PageHeader
         eyebrow={summary}
         title="Lige"
-        actions={
-          <FormDialog
-            label="Nova liga"
-            title="Nova liga"
-            submitLabel="Napravi ligu"
-            action={createLeagueAction}
-          >
-            <TextField label="Naziv lige" name="name" placeholder="Liga E" required />
-            <SelectField label="Broj krugova" name="legs" defaultValue="1">
-              <option value="1">Jedan krug</option>
-              <option value="2">Dva kruga</option>
-            </SelectField>
-            <TextField
-              label="Prvo kolo počinje"
-              name="startDate"
-              type="date"
-              defaultValue={nextMonday}
-              help="Ponedeljak nedelje prvog kola."
-              required
-            />
-          </FormDialog>
-        }
+        actions={<NewLeagueDialog start={newLeagueStart} />}
       />
       {leagues.length === 0 ? (
         <p className="lu-card lu-card--muted">
@@ -114,13 +87,5 @@ async function Leagues() {
         </div>
       )}
     </>
-  );
-}
-
-export default function LeaguesPage() {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje liga" />}>
-      <Leagues />
-    </Suspense>
   );
 }

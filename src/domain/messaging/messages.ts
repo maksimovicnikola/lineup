@@ -1,6 +1,12 @@
-import type { WantedPosition } from "../players/free-player";
+import { POSITION_LABEL, type WantedPosition } from "../players/free-player";
 import type { PhoneNumber } from "../teams/phone";
-import { formatDateLong, isoWeekday, type IsoDate, type LocalTime } from "../time/calendar";
+import {
+  formatDateLong,
+  formatDayMonthShort,
+  isoWeekday,
+  weekdayGenitive,
+  type LocalDateTime,
+} from "../time/calendar";
 
 /**
  * Channel-neutral message. A channel adapter turns it into a Viber chat, a WhatsApp template,
@@ -14,32 +20,21 @@ export type NeutralMessage = {
   link?: string;
 };
 
-export type Deadline = { date: IsoDate; time: LocalTime };
-export type MessageSlot = { date: IsoDate; time: LocalTime; courtName: string };
-
-const WEEKDAY_GENITIVE = [
-  "ponedeljka",
-  "utorka",
-  "srede",
-  "četvrtka",
-  "petka",
-  "subote",
-  "nedelje",
-];
+export type MessageSlot = LocalDateTime & { courtName: string };
 
 /** "ponedeljka, 7. dec u 20:00" */
-export function formatDeadline(deadline: Deadline): string {
-  const [, dayMonth] = formatDateLong(deadline.date).split(", ");
-  return `${WEEKDAY_GENITIVE[isoWeekday(deadline.date) - 1]}, ${dayMonth} u ${deadline.time}`;
+export function formatDeadline(deadline: LocalDateTime): string {
+  return `${weekdayGenitive(isoWeekday(deadline.date))}, ${formatDayMonthShort(deadline.date)} u ${deadline.time}`;
 }
 
-function formatMessageSlot(slot: MessageSlot): string {
+/** "Utorak, 8. dec u 21:00, Teren 2" */
+export function formatMessageSlot(slot: MessageSlot): string {
   return `${formatDateLong(slot.date)} u ${slot.time}, ${slot.courtName}`;
 }
 
 export function renderGroupMessage(
   template: string,
-  values: { roundNumber: number; leagueName: string; deadline: Deadline; link: string },
+  values: { roundNumber: number; leagueName: string; deadline: LocalDateTime; link: string },
 ): string {
   return template
     .replaceAll("{kolo}", String(values.roundNumber))
@@ -50,9 +45,10 @@ export function renderGroupMessage(
 
 export function reminderMessage(input: {
   recipient: NeutralMessage["recipient"];
+  teamName: string;
   opponentName: string;
   slot: MessageSlot;
-  deadline: Deadline;
+  deadline: LocalDateTime;
   link: string;
 }): NeutralMessage {
   return {
@@ -60,7 +56,7 @@ export function reminderMessage(input: {
     recipient: input.recipient,
     title: "Potvrdite meč",
     body:
-      `${input.recipient.name} – ${input.opponentName}, ${formatMessageSlot(input.slot)}. ` +
+      `${input.teamName} – ${input.opponentName}, ${formatMessageSlot(input.slot)}. ` +
       `Potvrdite do ${formatDeadline(input.deadline)}: ${input.link}`,
     link: input.link,
   };
@@ -90,7 +86,7 @@ export function playerRequestMessage(input: {
   slot: MessageSlot;
   position: WantedPosition;
 }): NeutralMessage {
-  const role = input.position === "goalkeeper" ? "golman" : "igrač u polju";
+  const role = POSITION_LABEL[input.position].toLowerCase();
   return {
     kind: "player_request",
     recipient: input.recipient,

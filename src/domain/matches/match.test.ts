@@ -3,11 +3,18 @@ import {
   alternativeSlots,
   cancellationPolicy,
   cancelLate,
+  countsAsPlayed,
   escalateToManager,
+  holdsSlot,
+  matchEnd,
+  otherSide,
+  postpone,
   proposeNewSlot,
   rescheduleByManager,
   sideOf,
+  teamOn,
   type Match,
+  type MatchStatus,
 } from "./match";
 
 const slot = { date: "2026-12-08", time: "21:00", courtId: "c2" };
@@ -33,6 +40,41 @@ describe("match", () => {
     expect(sideOf(base, "det")).toBe("home");
     expect(sideOf(base, "tel")).toBe("away");
     expect(() => sideOf(base, "x")).toThrow();
+  });
+
+  it("names the other side and the team on each side", () => {
+    expect(otherSide("home")).toBe("away");
+    expect(otherSide("away")).toBe("home");
+    expect(teamOn(base, "home")).toBe("det");
+    expect(teamOn(base, otherSide("home"))).toBe("tel");
+  });
+
+  it("knows which statuses hold a slot and which mean the pair has met", () => {
+    const statuses: MatchStatus[] = [
+      "draft",
+      "pending",
+      "confirmed",
+      "reschedule_proposed",
+      "needs_decision",
+      "late_cancelled",
+      "cancelled",
+      "postponed",
+    ];
+    const holding = ["draft", "pending", "confirmed", "reschedule_proposed", "needs_decision"];
+    expect(statuses.filter(holdsSlot)).toEqual(holding);
+    expect(statuses.filter(countsAsPlayed)).toEqual([...holding, "late_cancelled"]);
+  });
+
+  it("ends the match after its length", () => {
+    expect(matchEnd(slot, 60).toISOString()).toBe("2026-12-08T21:00:00.000Z");
+  });
+
+  it("frees the slot and records the postponement", () => {
+    const change = postpone(base);
+    expect(change.match).toMatchObject({ status: "postponed", slot: null });
+    expect(change.events).toEqual([{ type: "match_postponed", matchId: "m1" }]);
+    expect(() => postpone({ ...base, status: "confirmed" })).toThrow();
+    expect(() => postpone({ ...base, status: "late_cancelled" })).toThrow();
   });
 
   it("confirms the match once both captains confirm", () => {

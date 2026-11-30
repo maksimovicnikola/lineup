@@ -6,22 +6,24 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import {
+  alternativesFor,
   cancelLateMatch,
-  captainLink,
   confirmMatch,
   markPlayerFound,
   noneFits,
   proposeSlot,
   ratePlayer,
   saveAvailability,
-  alternativesFor,
 } from "../src/application/captain";
+import { createLeague } from "../src/application/leagues";
+import { captainLink, playerLink, signupLink } from "../src/application/links";
 import { forwardProposal } from "../src/application/overview";
-import { playerLink, signupPlayer } from "../src/application/players";
+import { signupPlayer } from "../src/application/players";
 import type { Deps, MatchRecord, Team } from "../src/application/ports";
-import { approveAndSend, getRoundBoard, postponeMatch } from "../src/application/rounds";
-import { createLeague, importTeams, saveSettings } from "../src/application/setup";
+import { approveAndSend, openRoundBoard, postponeMatch } from "../src/application/rounds";
+import { importTeams } from "../src/application/teams";
 import { FixedClock } from "../src/application/testing/in-memory";
+import { saveSettings } from "../src/application/venue";
 import { availabilityGrid, availabilityKey } from "../src/domain/scheduling/slots";
 import { addDays, mondayOf, localDateOf, zonedToInstant } from "../src/domain/time/calendar";
 import { DEFAULT_SETTINGS } from "../src/domain/venue/venue-settings";
@@ -244,9 +246,11 @@ async function playRound(
   teamsById: Map<string, Team>,
   players: { id: string }[],
 ) {
-  const board = await getRoundBoard(deps, venueId, { leagueId, number });
-  for (const decision of board.decisions) await postponeMatch(deps, venueId, decision.match.id);
-  const { round } = await approveAndSend(deps, venueId, board.round.id);
+  const page = await openRoundBoard(deps, venueId, { leagueId, number });
+  if (page.kind !== "board") throw new Error(`Kolo ${number} nema tablu: ${page.kind}`);
+  const { decisions, round: draft } = page.board;
+  for (const decision of decisions) await postponeMatch(deps, venueId, decision.match.id);
+  const { round } = await approveAndSend(deps, venueId, draft.id);
   return (await deps.repos.matches.list(venueId, { roundId: round.id }))
     .filter(
       (match): match is MatchRecord & { slot: NonNullable<MatchRecord["slot"]> } =>
@@ -358,7 +362,7 @@ async function main() {
   console.log(`Menadžer: ${deps.baseUrl}/ulaz  ·  ${MANAGER.email} / ${MANAGER.password}`);
   console.log(`Kapiten (${someTeam.name}): ${captainLink(deps, someTeam)}`);
   console.log(`Slobodan igrač: ${playerLink(deps, players[0]!)}`);
-  console.log(`Prijava igrača: ${deps.baseUrl}/prijava/balon-liman\n`);
+  console.log(`Prijava igrača: ${signupLink(deps, "balon-liman")}\n`);
 }
 
 main().catch((error: unknown) => {

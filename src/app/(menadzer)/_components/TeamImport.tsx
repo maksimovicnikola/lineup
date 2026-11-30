@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { count, NOUN } from "@/domain/text/plural";
 import { Button } from "@/ui/Button";
 import { FormError, StatusBadge } from "@/ui/primitives";
-import { importTeamsAction, previewImportAction, type ImportPreview } from "./actions";
+import { importTeamsAction, previewImportAction, type ImportPreview } from "../_actions/teams";
 
 /** Upload, check every row, then save the valid ones. Nothing is saved before the check. */
 export function TeamImport() {

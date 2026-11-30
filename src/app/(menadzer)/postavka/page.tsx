@@ -2,26 +2,25 @@ import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { getSetupState, SETUP_STEP_LABEL, SETUP_STEPS, type SetupStep } from "@/application/setup";
-import { today } from "@/application/rounds";
+import { searchParam } from "@/app/_shared/params";
+import { legsLabel } from "@/domain/scheduling/season";
 import { count, NOUN } from "@/domain/text/plural";
-import { addDays, formatDateShort, isoWeekday, mondayOf } from "@/domain/time/calendar";
-import { requireManager } from "@/server/deps";
-import { ButtonLink } from "@/ui/Button";
-import { FormDialog } from "@/ui/FormDialog";
+import { formatDateShort } from "@/domain/time/calendar";
+import { requireManager } from "@/server/auth";
 import { ActionButton } from "@/ui/ActionButton";
-import { List, ListItem, PageHeader, SelectField, TextField } from "@/ui/primitives";
+import { ButtonLink } from "@/ui/Button";
+import { List, ListItem, PageHeader, TextField } from "@/ui/primitives";
 import {
-  addTeamAction,
   completeSetupAction,
-  createLeagueAction,
   setupBasicsAction,
   setupCourtsAction,
   setupSlotsAction,
-} from "../actions";
-import { CourtFields, SlotFields } from "../SettingsFields";
-import { TeamImport } from "../TeamImport";
+} from "../_actions/venue";
+import { NewLeagueDialog } from "../_components/NewLeagueDialog";
+import { NewTeamDialog } from "../_components/NewTeamDialog";
+import { CourtFields, SlotFields } from "../_components/SettingsFields";
+import { TeamImport } from "../_components/TeamImport";
 import { StepForm } from "./StepForm";
 
 export const metadata: Metadata = { title: "Postavka balona · LineUp" };
@@ -59,19 +58,17 @@ function Steps({ current, reached }: { current: SetupStep; reached: number }) {
   );
 }
 
-async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["searchParams"] }) {
-  const params = await searchParams;
+export default async function SetupPage({ searchParams }: PageProps<"/postavka">) {
+  const query = await searchParams;
   const { deps, venueId } = await requireManager();
   const state = await getSetupState(deps, venueId);
   if (state.completed) redirect("/pregled");
 
   const reached = SETUP_STEPS.indexOf(state.step);
-  const requested = SETUP_STEPS.find((step) => step === params.korak);
+  const requested = SETUP_STEPS.find((step) => step === searchParam(query, "korak"));
   const current = requested && SETUP_STEPS.indexOf(requested) <= reached ? requested : state.step;
   const index = SETUP_STEPS.indexOf(current);
   const { venue, courts, leagues, teams } = state;
-  const date = today(deps);
-  const nextMonday = isoWeekday(date) === 1 ? date : addDays(mondayOf(date), 7);
 
   let body;
   switch (current) {
@@ -122,38 +119,17 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["s
                   <ListItem
                     key={league.id}
                     title={league.name}
-                    meta={`${league.legs === 1 ? "Jedan krug" : "Dva kruga"} · prvo kolo ${formatDateShort(league.startDate)}`}
+                    meta={`${legsLabel(league.legs)} · prvo kolo ${formatDateShort(league.startDate)}`}
                   />
                 ))}
               </List>
             )}
             <div>
-              <FormDialog
-                label="Nova liga"
-                title="Nova liga"
-                submitLabel="Napravi ligu"
+              <NewLeagueDialog
+                start={state.newLeagueStart}
+                name={`Liga ${String.fromCharCode(65 + leagues.length)}`}
                 variant="strong"
-                action={createLeagueAction}
-              >
-                <TextField
-                  label="Naziv lige"
-                  name="name"
-                  defaultValue={`Liga ${String.fromCharCode(65 + leagues.length)}`}
-                  required
-                />
-                <SelectField label="Broj krugova" name="legs" defaultValue="1">
-                  <option value="1">Jedan krug</option>
-                  <option value="2">Dva kruga</option>
-                </SelectField>
-                <TextField
-                  label="Prvo kolo počinje"
-                  name="startDate"
-                  type="date"
-                  defaultValue={nextMonday}
-                  help="Ponedeljak nedelje prvog kola."
-                  required
-                />
-              </FormDialog>
+              />
             </div>
           </div>
           <div className="lu-spread">
@@ -177,23 +153,7 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["s
               <p>
                 <strong>Ekipe u balonu: {teams.length}</strong>
               </p>
-              <FormDialog
-                label="Dodaj ekipu ručno"
-                title="Nova ekipa"
-                submitLabel="Dodaj ekipu"
-                action={addTeamAction}
-              >
-                <TextField label="Naziv ekipe" name="team" required />
-                <SelectField label="Liga" name="league" required>
-                  {leagues.map((league) => (
-                    <option key={league.id} value={league.name}>
-                      {league.name}
-                    </option>
-                  ))}
-                </SelectField>
-                <TextField label="Kapiten" name="captain" required />
-                <TextField label="Telefon kapitena" name="phone" type="tel" required />
-              </FormDialog>
+              <NewTeamDialog leagues={leagues} label="Dodaj ekipu ručno" />
             </div>
             <TeamImport />
           </div>
@@ -248,13 +208,5 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/postavka">["s
         {body}
       </div>
     </>
-  );
-}
-
-export default function SetupPage(props: PageProps<"/postavka">) {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje postavke" />}>
-      <Setup searchParams={props.searchParams} />
-    </Suspense>
   );
 }

@@ -1,7 +1,5 @@
 "use server";
 
-import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import {
   cancelLateMatch,
   confirmMatch,
@@ -11,34 +9,30 @@ import {
   ratePlayer,
   saveAvailability,
 } from "@/application/captain";
-import { run, text, texts } from "@/server/action";
-import { linkDeps } from "@/server/deps";
-import type { ActionResult } from "@/ui/action-result";
-import type { FormState } from "@/ui/FormDialog";
+import { parseSlotId } from "@/domain/scheduling/slots";
+import { redirectOnSuccess, toFormState, viaLink } from "@/server/action";
+import { numberOr, text, texts } from "@/server/form";
+import type { ActionResult, FormState } from "@/ui/action-result";
+
+/** The value of the "no slot fits" choice in the new slot form. */
+const NONE_FITS = "none";
 
 const home = (token: string) => `/k/${token}`;
 
 export async function confirmAction(token: string, matchId: string): Promise<ActionResult> {
-  const deps = await linkDeps();
-  const result = await run(async () => {
+  return viaLink(async (deps) => {
     await confirmMatch(deps, token, matchId);
     return undefined;
   });
-  if (result.ok) refresh();
-  return result;
 }
 
 export async function noneFitsAction(token: string, matchId: string): Promise<ActionResult> {
-  const deps = await linkDeps();
-  const result = await run(async () => {
+  return viaLink(async (deps) => {
     await noneFits(deps, token, matchId);
     return undefined;
   });
-  if (result.ok) refresh();
-  return result;
 }
 
-/** The choice is "date|time|courtId", or "none" when no offered slot works. */
 export async function proposeAction(
   token: string,
   matchId: string,
@@ -47,14 +41,12 @@ export async function proposeAction(
 ): Promise<FormState> {
   const choice = text(form, "slot");
   if (!choice) return { error: "Izaberite termin." };
-  const deps = await linkDeps();
-  const result = await run(async () => {
-    if (choice === "none") return noneFits(deps, token, matchId);
-    const [date = "", time = "", courtId = ""] = choice.split("|");
-    return proposeSlot(deps, token, matchId, { date, time, courtId });
-  });
-  if (!result.ok) return { error: result.error };
-  redirect(home(token));
+  const slot = choice === NONE_FITS ? null : parseSlotId(choice);
+  if (choice !== NONE_FITS && !slot) return { error: "Taj termin više nije slobodan." };
+  const result = await viaLink((deps) =>
+    slot ? proposeSlot(deps, token, matchId, slot) : noneFits(deps, token, matchId),
+  );
+  return redirectOnSuccess(result, home(token));
 }
 
 export async function cancelLateAction(
@@ -63,10 +55,10 @@ export async function cancelLateAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const deps = await linkDeps();
-  const result = await run(() => cancelLateMatch(deps, token, matchId, text(form, "digits")));
-  if (!result.ok) return { error: result.error };
-  redirect(home(token));
+  const result = await viaLink((deps) =>
+    cancelLateMatch(deps, token, matchId, text(form, "digits")),
+  );
+  return redirectOnSuccess(result, home(token));
 }
 
 export async function saveAvailabilityAction(
@@ -74,11 +66,8 @@ export async function saveAvailabilityAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const deps = await linkDeps();
-  const result = await run(() => saveAvailability(deps, token, texts(form, "slot")));
-  if (!result.ok) return { error: result.error };
-  refresh();
-  return { error: null, done: true, message: "Dostupnost je sačuvana." };
+  const result = await viaLink((deps) => saveAvailability(deps, token, texts(form, "slot")));
+  return toFormState(result, () => "Dostupnost je sačuvana.");
 }
 
 export async function markFoundAction(
@@ -89,10 +78,8 @@ export async function markFoundAction(
 ): Promise<FormState> {
   const playerId = text(form, "playerId");
   if (!playerId) return { error: "Izaberite igrača koji dolazi." };
-  const deps = await linkDeps();
-  const result = await run(() => markPlayerFound(deps, token, matchId, playerId));
-  if (!result.ok) return { error: result.error };
-  redirect(home(token));
+  const result = await viaLink((deps) => markPlayerFound(deps, token, matchId, playerId));
+  return redirectOnSuccess(result, home(token));
 }
 
 export async function rateAction(
@@ -101,10 +88,10 @@ export async function rateAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const score = Number(text(form, "score"));
+  const score = numberOr(form, "score", 0);
   if (!score) return { error: "Izaberite ocenu od 1 do 5." };
-  const deps = await linkDeps();
-  const result = await run(() => ratePlayer(deps, token, matchId, score, text(form, "comment")));
-  if (!result.ok) return { error: result.error };
-  redirect(`${home(token)}/raspored`);
+  const result = await viaLink((deps) =>
+    ratePlayer(deps, token, matchId, score, text(form, "comment")),
+  );
+  return redirectOnSuccess(result, `${home(token)}/raspored`);
 }

@@ -1,36 +1,65 @@
-import { isConfirmedBy, matchStart, type Side } from "@/domain/matches/match";
+import {
+  isConfirmedBy,
+  matchStart,
+  otherSide,
+  sideOf,
+  teamOn,
+  type Side,
+} from "@/domain/matches/match";
 import {
   formatDeadline,
+  formatMessageSlot,
   newSlotProposalMessage,
   reminderMessage,
 } from "@/domain/messaging/messages";
+import { roundNumberAt } from "@/domain/scheduling/season";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import {
-  formatDateLong,
   formatDateShort,
   formatDayMonth,
   isoWeekday,
   onWeekday,
   weekdayName,
   weekdayShort,
+  type IsoDate,
 } from "@/domain/time/calendar";
-import { roundDeadlines } from "@/domain/venue/venue-settings";
-import { captainLink } from "./captain";
-import { AppError, requireFound } from "./errors";
-import type { Court, Deps, League, MatchRecord, PreparedDelivery, Round, Team } from "./ports";
-import { roundNumberAt, today } from "./rounds";
+import { roundDeadlines, type RoundDeadlines } from "@/domain/venue/venue-settings";
+import { AppError } from "./errors";
+import { captainLink } from "./links";
+import { loadMatch, loadRound, loadTeam, loadVenue, messageSlot, today } from "./lookups";
+import { BY_MANAGER, recordEvents, saveChange } from "./match-changes";
+import { captainRecipient, prepareGroupMessage, prepareMessage } from "./messaging";
+import type {
+  Court,
+  Deps,
+  League,
+  MatchEventRecord,
+  MatchRecord,
+  PreparedDelivery,
+  Round,
+  Team,
+  Venue,
+} from "./ports";
 
 type WeekContext = {
+  venue: Venue;
+  date: IsoDate;
   leagues: League[];
+  /** Sent rounds played this week, at most one per league. */
   rounds: Round[];
   matches: MatchRecord[];
   teams: Map<string, Team>;
   courts: Court[];
+  /** History of the matches whose action depends on it. */
+  events: MatchEventRecord[];
+  /** Every league plays its round in the same week, so the deadlines are shared. */
+  deadlines: RoundDeadlines | null;
 };
 
 async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
   const date = today(deps);
-  const [leagues, allRounds, teams, courts] = await Promise.all([
+  const [venue, leagues, allRounds, teams, courts] = await Promise.all([
+    loadVenue(deps, venueId),
     deps.repos.leagues.list(venueId),
     deps.repos.rounds.list(venueId),
     deps.repos.teams.list(venueId),
@@ -38,36 +67,51 @@ async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
   ]);
   const rounds = allRounds.filter((round) => {
     const league = leagues.find((candidate) => candidate.id === round.leagueId);
-    return league && round.status === "sent" && round.number === roundNumberAt(league, date);
+    return (
+      league !== undefined &&
+      round.status === "sent" &&
+      round.number === roundNumberAt(league.startDate, date)
+    );
   });
   const matches = (
     await Promise.all(
       rounds.map((round) => deps.repos.matches.list(venueId, { roundId: round.id })),
     )
-  ).flat();
+  )
+    .flat()
+    .filter((match) => match.status !== "postponed");
+  const withHistory = matches.filter(
+    (match) => match.status === "reschedule_proposed" || match.status === "late_cancelled",
+  );
+  const events = await deps.repos.events.list(
+    venueId,
+    withHistory.map((match) => match.id),
+  );
+  const first = rounds[0];
   return {
+    venue,
+    date,
     leagues,
     rounds,
-    matches: matches.filter((match) => match.status !== "postponed"),
+    matches,
     teams: new Map(teams.map((team) => [team.id, team])),
     courts,
+    events,
+    deadlines: first ? roundDeadlines(first.weekStart, venue.settings) : null,
   };
 }
 
-async function isForwarded(deps: Deps, venueId: string, match: MatchRecord): Promise<boolean> {
-  const events = await deps.repos.events.list(venueId, match.id);
-  const proposed = events.findLastIndex((event) => event.type === "new_slot_proposed");
-  const forwarded = events.findLastIndex((event) => event.type === "proposal_forwarded");
-  return forwarded > proposed;
+function teamName(week: WeekContext, teamId: string): string {
+  return week.teams.get(teamId)?.name ?? "—";
 }
 
-function courtLabel(courts: readonly Court[], slot: SlotRef): string {
-  return courts.find((court) => court.id === slot.courtId)?.name ?? "";
+function leagueName(week: WeekContext, leagueId: string): string {
+  return week.leagues.find((league) => league.id === leagueId)?.name ?? "";
 }
 
-function slotPhrase(courts: readonly Court[], slot: SlotRef): string {
-  const court = courtLabel(courts, slot).toLowerCase();
-  return `${formatDateLong(slot.date).toLowerCase()} u ${slot.time}, ${court}`;
+/** "utorak, 8. dec u 21:00, teren 2" */
+function slotPhrase(week: WeekContext, slot: SlotRef): string {
+  return formatMessageSlot(messageSlot(week.courts, slot)).toLowerCase();
 }
 
 export type OverviewAction = {
@@ -88,162 +132,170 @@ export type WaitingRow = {
   matchId: string;
   teamId: string;
   teamName: string;
-  leagueName: string;
+  leagueId: string;
   detail: string;
 };
 
-export async function getOverview(deps: Deps, venueId: string) {
-  const venue = requireFound(await deps.repos.venues.get(venueId), "Balon nije pronađen.");
-  const week = await currentWeek(deps, venueId);
-  const date = today(deps);
-  const leagueName = (id: string) => week.leagues.find((league) => league.id === id)?.name ?? "";
-  const teamName = (id: string) => week.teams.get(id)?.name ?? "—";
+/** The manager forwarded the latest proposal to the other captain. */
+function isForwarded(history: readonly MatchEventRecord[]): boolean {
+  const proposed = history.findLastIndex((event) => event.type === "new_slot_proposed");
+  return history.findLastIndex((event) => event.type === "proposal_forwarded") > proposed;
+}
 
+function hoursBeforeStart(slot: SlotRef, at: string): number {
+  return Math.max(0, Math.round((matchStart(slot).getTime() - Date.parse(at)) / 3_600_000));
+}
+
+function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null {
+  const home = teamName(week, match.homeTeamId);
+  const away = teamName(week, match.awayTeamId);
+  const league = leagueName(week, match.leagueId);
+  const history = week.events.filter((event) => event.matchId === match.id);
+  const base = {
+    matchId: match.id,
+    roundId: match.roundId,
+    roundNumber: week.rounds.find((round) => round.id === match.roundId)?.number ?? 0,
+    leagueId: match.leagueId,
+    leagueName: league,
+    matchLabel: `${home} – ${away}`,
+    notifyTeamName: null,
+  };
+
+  if (match.status === "needs_decision") {
+    return {
+      ...base,
+      kind: "needs_decision",
+      title: `Traži odluku · ${league}`,
+      text: match.slot
+        ? `Nijedan slobodan termin ne odgovara obema ekipama. Planirano: ${slotPhrase(week, match.slot)}.`
+        : "Ekipe nemaju zajednički termin u ovom kolu.",
+    };
+  }
+  if (match.status === "late_cancelled" && match.slot && !match.depositUsed) {
+    const cancelled = history.findLast((event) => event.type === "late_cancellation");
+    const hours = cancelled
+      ? ` ${hoursBeforeStart(match.slot, cancelled.createdAt)} h pre meča`
+      : "";
+    const by = match.cancelledBy === "home" ? home : away;
+    return {
+      ...base,
+      kind: "late_cancellation",
+      title: `Kasno otkazivanje · ${league}`,
+      text:
+        `Ekipa ${by} je otkazala${hours}, depozit se zadržava. ` +
+        `Termin ostaje prazan: ${slotPhrase(week, match.slot)}.`,
+    };
+  }
+  if (
+    match.status === "reschedule_proposed" &&
+    match.proposedSlot &&
+    match.proposedBy &&
+    !isForwarded(history)
+  ) {
+    const proposer = teamName(week, teamOn(match, match.proposedBy));
+    const other = teamName(week, teamOn(match, otherSide(match.proposedBy)));
+    const original = match.slot
+      ? `${onWeekday(isoWeekday(match.slot.date))} u ${match.slot.time}`
+      : "u dogovorenom terminu";
+    return {
+      ...base,
+      kind: "new_slot_proposal",
+      title: `Novi predlog termina · ${league}`,
+      text:
+        `Ekipa ${proposer} ne može ${original} i predlaže novi termin: ` +
+        `${slotPhrase(week, match.proposedSlot)}. Ekipa ${other} još ne zna za predlog.`,
+      notifyTeamName: other,
+    };
+  }
+  return null;
+}
+
+/** One row per captain who still has to confirm the match. */
+function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
+  if (match.status !== "pending" && match.status !== "reschedule_proposed") return [];
+  const league = leagueName(week, match.leagueId);
+  const slot = match.proposedSlot ?? match.slot;
+  const when = slot ? ` · ${weekdayShort(isoWeekday(slot.date))} ${slot.time}` : "";
+  const sides: readonly Side[] = ["home", "away"];
+  return sides
+    .filter((side) => !isConfirmedBy(match, side))
+    .map((side) => {
+      const teamId = teamOn(match, side);
+      const opponent = teamName(week, teamOn(match, otherSide(side)));
+      return {
+        matchId: match.id,
+        teamId,
+        teamName: teamName(week, teamId),
+        leagueId: match.leagueId,
+        detail: `${league} · protiv ${opponent}${when}`,
+      };
+    });
+}
+
+function summarize(week: WeekContext) {
   const actions: OverviewAction[] = [];
   const waiting: WaitingRow[] = [];
   let confirmed = 0;
   let waitingMatches = 0;
-
   for (const match of week.matches) {
-    const home = teamName(match.homeTeamId);
-    const away = teamName(match.awayTeamId);
-    const base = {
-      matchId: match.id,
-      roundId: match.roundId,
-      roundNumber: week.rounds.find((round) => round.id === match.roundId)?.number ?? 0,
-      leagueId: match.leagueId,
-      leagueName: leagueName(match.leagueId),
-      matchLabel: `${home} – ${away}`,
-      notifyTeamName: null,
-    };
-
-    if (match.status === "confirmed") {
-      confirmed += 1;
+    if (match.status === "confirmed") confirmed += 1;
+    const action = actionFor(match, week);
+    if (action) {
+      actions.push(action);
       continue;
     }
-    if (match.status === "needs_decision") {
-      const slot = match.slot;
-      actions.push({
-        ...base,
-        kind: "needs_decision",
-        title: `Traži odluku · ${base.leagueName}`,
-        text: slot
-          ? `Nijedan slobodan termin ne odgovara obema ekipama. Planirano: ${slotPhrase(week.courts, slot)}.`
-          : "Ekipe nemaju zajednički termin u ovom kolu.",
-      });
-      continue;
-    }
-    if (match.status === "late_cancelled") {
-      if (match.depositUsed || !match.slot) continue;
-      const events = await deps.repos.events.list(venueId, match.id);
-      const cancelled = events.findLast((event) => event.type === "late_cancellation");
-      const hours = cancelled
-        ? Math.max(
-            0,
-            Math.round(
-              (matchStart(match.slot).getTime() - Date.parse(cancelled.createdAt)) / 3_600_000,
-            ),
-          )
-        : null;
-      const by = match.cancelledBy === "home" ? home : away;
-      actions.push({
-        ...base,
-        kind: "late_cancellation",
-        title: `Kasno otkazivanje · ${base.leagueName}`,
-        text:
-          `Ekipa ${by} je otkazala${hours === null ? "" : ` ${hours} h pre meča`}, depozit se zadržava. ` +
-          `Termin ostaje prazan: ${slotPhrase(week.courts, match.slot)}.`,
-      });
-      continue;
-    }
-    if (match.status === "reschedule_proposed" && match.proposedSlot && match.proposedBy) {
-      if (!(await isForwarded(deps, venueId, match))) {
-        const proposer = match.proposedBy === "home" ? home : away;
-        const other = match.proposedBy === "home" ? away : home;
-        const original = match.slot
-          ? `${onWeekday(isoWeekday(match.slot.date))} u ${match.slot.time}`
-          : "u dogovorenom terminu";
-        actions.push({
-          ...base,
-          kind: "new_slot_proposal",
-          title: `Novi predlog termina · ${base.leagueName}`,
-          text:
-            `Ekipa ${proposer} ne može ${original} i predlaže novi termin: ` +
-            `${slotPhrase(week.courts, match.proposedSlot)}. Ekipa ${other} još ne zna za predlog.`,
-          notifyTeamName: other,
-        });
-        continue;
-      }
-    }
-    if (match.status === "pending" || match.status === "reschedule_proposed") {
-      waitingMatches += 1;
-      for (const side of ["home", "away"] as const satisfies Side[]) {
-        if (isConfirmedBy(match, side)) continue;
-        const teamId = side === "home" ? match.homeTeamId : match.awayTeamId;
-        const opponent = side === "home" ? away : home;
-        const slot = match.proposedSlot ?? match.slot;
-        waiting.push({
-          matchId: match.id,
-          teamId,
-          teamName: teamName(teamId),
-          leagueName: base.leagueName,
-          detail: `${base.leagueName} · protiv ${opponent}${
-            slot ? ` · ${weekdayShort(isoWeekday(slot.date))} ${slot.time}` : ""
-          }`,
-        });
-      }
-    }
+    const rows = waitingRows(match, week);
+    if (rows.length > 0) waitingMatches += 1;
+    waiting.push(...rows);
   }
-
-  const numbers = [...new Set(week.rounds.map((round) => round.number))].sort((a, b) => a - b);
-  const roundLabel =
-    numbers.length === 0
-      ? "Nema kola ove nedelje"
-      : `${numbers.length === 1 ? `Kolo ${numbers[0]}` : `Kola ${numbers.join(", ")}`} · sve lige`;
-
-  const firstRound = week.rounds[0];
-  const deadlines = firstRound ? roundDeadlines(firstRound.weekStart, venue.settings) : null;
-  const deadlineLabel = deadlines
-    ? deadlines.confirmByDate === date
-      ? `rok danas u ${deadlines.confirmByTime}`
-      : `rok ${formatDateShort(deadlines.confirmByDate)} u ${deadlines.confirmByTime}`
-    : null;
-  const reminderDue = deadlines
-    ? deadlines.confirmBy.getTime() - deps.clock.now().getTime() <=
-      venue.settings.reminderHoursBeforeDeadline * 3_600_000
-    : false;
-
   return {
-    venue,
-    dateLabel: `${weekdayName(isoWeekday(date))}, ${formatDayMonth(date)}`,
-    roundLabel,
+    actions,
+    waiting,
     kpis: {
       confirmed,
       waiting: waitingMatches,
       action: actions.length,
       total: week.matches.length,
     },
-    actions,
-    waiting,
-    deadlineLabel,
-    reminderDue,
-    channelLabel: deps.channel.label,
   };
 }
 
-async function loadMatchWithRound(deps: Deps, venueId: string, matchId: string) {
-  const match = requireFound(await deps.repos.matches.get(venueId, matchId), "Meč nije pronađen.");
-  const round = requireFound(
-    await deps.repos.rounds.get(venueId, match.roundId),
-    "Kolo nije pronađeno.",
-  );
-  const venue = requireFound(await deps.repos.venues.get(venueId), "Balon nije pronađen.");
-  const courts = await deps.repos.courts.list(venueId);
-  return { match, round, venue, courts };
+/** What needs the manager this week, for the overview and the league cards. */
+export async function weekStatus(deps: Deps, venueId: string) {
+  const week = await currentWeek(deps, venueId);
+  return { ...summarize(week), matches: week.matches };
 }
 
-async function team(deps: Deps, venueId: string, teamId: string) {
-  return requireFound(await deps.repos.teams.get(venueId, teamId), "Ekipa nije pronađena.");
+function roundLabel(rounds: readonly Round[]): string {
+  const numbers = [...new Set(rounds.map((round) => round.number))].sort((a, b) => a - b);
+  if (numbers.length === 0) return "Nema kola ove nedelje";
+  return `${numbers.length === 1 ? `Kolo ${numbers[0]}` : `Kola ${numbers.join(", ")}`} · sve lige`;
+}
+
+export async function getOverview(deps: Deps, venueId: string) {
+  const week = await currentWeek(deps, venueId);
+  const { actions, waiting, kpis } = summarize(week);
+  const deadline = week.deadlines?.confirmDeadline;
+  const hoursToDeadline = week.deadlines
+    ? (week.deadlines.confirmBy.getTime() - deps.clock.now().getTime()) / 3_600_000
+    : null;
+  return {
+    setupCompleted: week.venue.setupCompleted,
+    dateLabel: `${weekdayName(isoWeekday(week.date))}, ${formatDayMonth(week.date)}`,
+    roundLabel: roundLabel(week.rounds),
+    kpis,
+    actions,
+    waiting,
+    deadlineLabel: deadline
+      ? deadline.date === week.date
+        ? `rok danas u ${deadline.time}`
+        : `rok ${formatDateShort(deadline.date)} u ${deadline.time}`
+      : null,
+    reminderDue:
+      hoursToDeadline !== null &&
+      hoursToDeadline <= week.venue.settings.reminderHoursBeforeDeadline,
+    channelLabel: deps.channel.label,
+  };
 }
 
 export async function forwardProposal(
@@ -251,53 +303,38 @@ export async function forwardProposal(
   venueId: string,
   matchId: string,
 ): Promise<PreparedDelivery> {
-  const { match, courts } = await loadMatchWithRound(deps, venueId, matchId);
+  const match = await loadMatch(deps, venueId, matchId);
   if (match.status !== "reschedule_proposed" || !match.proposedSlot || !match.proposedBy) {
     throw new AppError("Za ovaj meč nema novog predloga.");
   }
-  const proposer = await team(
-    deps,
-    venueId,
-    match.proposedBy === "home" ? match.homeTeamId : match.awayTeamId,
-  );
-  const other = await team(
-    deps,
-    venueId,
-    match.proposedBy === "home" ? match.awayTeamId : match.homeTeamId,
-  );
+  const [proposer, other, courts] = await Promise.all([
+    loadTeam(deps, venueId, teamOn(match, match.proposedBy)),
+    loadTeam(deps, venueId, teamOn(match, otherSide(match.proposedBy))),
+    deps.repos.courts.list(venueId),
+  ]);
   const message = newSlotProposalMessage({
-    recipient: { name: other.captainName, phone: other.captainPhone },
+    recipient: captainRecipient(other),
     proposerName: proposer.name,
-    slot: { ...match.proposedSlot, courtName: courtLabel(courts, match.proposedSlot) },
+    slot: messageSlot(courts, match.proposedSlot),
     link: captainLink(deps, other),
   });
-  const delivery = deps.channel.prepare(message);
-  await deps.repos.messages.append(venueId, {
-    kind: message.kind,
+  const delivery = await prepareMessage(deps, venueId, message, matchId);
+  await recordEvents(deps, venueId, [{ type: "proposal_forwarded", matchId }], {
+    actor: "manager",
     channel: deps.channel.channel,
-    recipientName: other.captainName,
-    recipientPhone: other.captainPhone,
-    body: message.body,
-    matchId,
   });
-  await deps.repos.events.append(venueId, [
-    {
-      matchId,
-      actor: "manager",
-      event: { type: "proposal_forwarded", matchId },
-      channel: deps.channel.channel,
-    },
-  ]);
   return delivery;
 }
 
 export async function markDepositUsed(deps: Deps, venueId: string, matchId: string) {
-  const { match } = await loadMatchWithRound(deps, venueId, matchId);
+  const match = await loadMatch(deps, venueId, matchId);
   if (match.status !== "late_cancelled") throw new AppError("Meč nije kasno otkazan.");
-  await deps.repos.matches.save({ ...match, depositUsed: true });
-  await deps.repos.events.append(venueId, [
-    { matchId, actor: "manager", event: { type: "deposit_used", matchId }, channel: "app" },
-  ]);
+  await saveChange(
+    deps,
+    match,
+    { match: { depositUsed: true }, events: [{ type: "deposit_used", matchId }] },
+    BY_MANAGER,
+  );
 }
 
 export async function remindTeam(
@@ -306,58 +343,39 @@ export async function remindTeam(
   matchId: string,
   teamId: string,
 ): Promise<PreparedDelivery> {
-  const { match, round, venue, courts } = await loadMatchWithRound(deps, venueId, matchId);
-  if (teamId !== match.homeTeamId && teamId !== match.awayTeamId) {
-    throw new AppError("Ekipa ne igra ovaj meč.");
-  }
-  const recipient = await team(deps, venueId, teamId);
-  const opponent = await team(
-    deps,
-    venueId,
-    teamId === match.homeTeamId ? match.awayTeamId : match.homeTeamId,
-  );
+  const match = await loadMatch(deps, venueId, matchId);
+  const side = sideOf(match, teamId);
   const slot = match.proposedSlot ?? match.slot;
   if (!slot) throw new AppError("Meč još nema termin.");
-  const deadlines = roundDeadlines(round.weekStart, venue.settings);
+  const [round, venue, courts, team, opponent] = await Promise.all([
+    loadRound(deps, venueId, match.roundId),
+    loadVenue(deps, venueId),
+    deps.repos.courts.list(venueId),
+    loadTeam(deps, venueId, teamId),
+    loadTeam(deps, venueId, teamOn(match, otherSide(side))),
+  ]);
   const message = reminderMessage({
-    recipient: { name: recipient.name, phone: recipient.captainPhone },
+    recipient: captainRecipient(team),
+    teamName: team.name,
     opponentName: opponent.name,
-    slot: { ...slot, courtName: courtLabel(courts, slot) },
-    deadline: { date: deadlines.confirmByDate, time: deadlines.confirmByTime },
-    link: captainLink(deps, recipient),
+    slot: messageSlot(courts, slot),
+    deadline: roundDeadlines(round.weekStart, venue.settings).confirmDeadline,
+    link: captainLink(deps, team),
   });
-  await deps.repos.messages.append(venueId, {
-    kind: message.kind,
-    channel: deps.channel.channel,
-    recipientName: recipient.captainName,
-    recipientPhone: recipient.captainPhone,
-    body: message.body,
-    matchId,
-  });
-  return deps.channel.prepare(message);
+  return prepareMessage(deps, venueId, message, matchId);
 }
 
 export async function remindAll(deps: Deps, venueId: string): Promise<PreparedDelivery> {
-  const overview = await getOverview(deps, venueId);
-  if (overview.waiting.length === 0) throw new AppError("Sve ekipe su potvrdile.");
-  const venue = overview.venue;
   const week = await currentWeek(deps, venueId);
-  const firstRound = week.rounds[0]!;
-  const deadlines = roundDeadlines(firstRound.weekStart, venue.settings);
-  const names = [...new Set(overview.waiting.map((row) => row.teamName))].join(", ");
+  const { waiting } = summarize(week);
+  if (waiting.length === 0 || !week.deadlines) throw new AppError("Sve ekipe su potvrdile.");
+  const names = [...new Set(waiting.map((row) => row.teamName))].join(", ");
   const text =
     `Podsetnik: još nisu potvrdile ekipe ${names}. ` +
-    `Potvrdite meč preko svog ličnog linka do ${formatDeadline({
-      date: deadlines.confirmByDate,
-      time: deadlines.confirmByTime,
-    })}.`;
-  await deps.repos.messages.append(venueId, {
+    `Potvrdite meč preko svog ličnog linka do ${formatDeadline(week.deadlines.confirmDeadline)}.`;
+  return prepareGroupMessage(deps, venueId, {
     kind: "group_reminder",
-    channel: deps.channel.channel,
-    recipientName: "Grupa kapitena",
-    recipientPhone: null,
-    body: text,
-    matchId: null,
+    groupName: "Grupa kapitena",
+    text,
   });
-  return deps.channel.prepareBroadcast(text);
 }

@@ -1,4 +1,5 @@
 import { pairKey, roundRobin, type Pair } from "./round-robin";
+import { legOf, type Legs } from "./season";
 import { assignSlots, commonSlots, type TeamSchedulingProfile } from "./slot-assignment";
 import type { SlotRef } from "./slots";
 
@@ -6,9 +7,9 @@ export type PairsForRoundInput = {
   /** Ekipe lige u stabilnom redosledu (npr. po datumu unosa). */
   teamIds: readonly string[];
   roundNumber: number;
-  legs: 1 | 2;
+  legs: Legs;
   /** Parovi koji su već odigrani ili zakazani u ovom krugu. */
-  played: readonly string[];
+  played: ReadonlySet<string>;
 };
 
 /**
@@ -19,9 +20,8 @@ export function pairsForRound(input: PairsForRoundInput): Pair[] {
   const rounds = roundRobin(input.teamIds, { legs: input.legs });
   const scheduled = rounds[input.roundNumber - 1];
   if (!scheduled) return [];
-  const legSize = rounds.length / input.legs;
-  const leg = Math.floor((input.roundNumber - 1) / legSize);
-  const played = new Set(input.played);
+  const leg = legOf(input.roundNumber, input.teamIds.length, input.legs);
+  const { played } = input;
 
   const pairs = scheduled.filter((pair) => !played.has(pairKey(pair.home, pair.away)));
   const paired = new Set(pairs.flatMap((pair) => [pair.home, pair.away]));
@@ -41,35 +41,39 @@ export function pairsForRound(input: PairsForRoundInput): Pair[] {
 
 export type PlannedMatch = Pair & { slot: SlotRef | null };
 
-export type RoundDecision = {
-  pair: Pair;
-  /** Zamene protivnika: oba nova para još nisu igrala i imaju zajednički termin. */
-  swaps: [Pair, Pair][];
-};
-
-export type PlanRoundInput = {
-  pairs: readonly Pair[];
-  teams: readonly TeamSchedulingProfile[];
-  slots: readonly SlotRef[];
-  played: readonly string[];
-};
-
-export type RoundPlan = {
-  matches: PlannedMatch[];
-  decisions: RoundDecision[];
-};
+/** A slot for each pair, in the same order; null where no slot suits both teams. */
+export function schedulePairs(
+  pairs: readonly Pair[],
+  slots: readonly SlotRef[],
+  teams: readonly TeamSchedulingProfile[],
+): PlannedMatch[] {
+  const result = assignSlots({
+    matches: pairs.map((pair, index) => ({
+      id: String(index),
+      homeTeamId: pair.home,
+      awayTeamId: pair.away,
+    })),
+    slots,
+    teams,
+  });
+  return pairs.map((pair, index) => ({
+    home: pair.home,
+    away: pair.away,
+    slot: result.assignments.get(String(index)) ?? null,
+  }));
+}
 
 export type SwapSuggestion<P extends Pair = Pair> = { other: P; pairs: [Pair, Pair] };
 
 /** Re-pairings of `pair` with one other pair where both new pairs are allowed by `canPair`. */
-export function suggestSwaps<P extends Pair>(
+function suggestSwaps<P extends Pair>(
   pair: Pair,
   others: readonly P[],
   canPair: (home: string, away: string) => boolean,
 ): SwapSuggestion<P>[] {
   const swaps: SwapSuggestion<P>[] = [];
   for (const other of others) {
-    if (other === pair || (other.home === pair.home && other.away === pair.away)) continue;
+    if (other.home === pair.home && other.away === pair.away) continue;
     const options: [Pair, Pair][] = [
       [
         { home: pair.home, away: other.home },
@@ -89,32 +93,33 @@ export function suggestSwaps<P extends Pair>(
   return swaps;
 }
 
-export function planRound(input: PlanRoundInput): RoundPlan {
+export type FeasibleSwapsInput<P extends PlannedMatch> = {
+  /** The pair without a slot. */
+  pair: Pair;
+  /** The other pairs of the round, with the slot each one holds. */
+  others: readonly P[];
+  teams: readonly TeamSchedulingProfile[];
+  /** Pair keys that already met in this leg. */
+  played: ReadonlySet<string>;
+  /** Every slot of the week, to check that a new pair shares an available slot at all. */
+  weekSlots: readonly SlotRef[];
+  /** Slots no match holds right now. */
+  freeSlots: readonly SlotRef[];
+};
+
+/**
+ * Opponent swaps that fix a pair without a slot: both new pairs have not met in this leg and both
+ * fit into the free slots plus the slot the other pair gives up.
+ */
+export function feasibleSwaps<P extends PlannedMatch>(
+  input: FeasibleSwapsInput<P>,
+): SwapSuggestion<P>[] {
   const teams = new Map(input.teams.map((team) => [team.id, team]));
-  const matches = input.pairs.map((pair, index) => ({ ...pair, id: String(index) }));
-  const result = assignSlots({
-    matches: matches.map(({ id, home, away }) => ({ id, homeTeamId: home, awayTeamId: away })),
-    slots: input.slots,
-    teams: input.teams,
-  });
-
-  const played = new Set(input.played);
   const canPair = (home: string, away: string) =>
-    !played.has(pairKey(home, away)) &&
-    commonSlots(teams.get(home), teams.get(away), input.slots).length > 0;
-
-  const decisions: RoundDecision[] = result.unscheduled.map((id) => {
-    const pair = input.pairs[Number(id)]!;
-    const swaps = suggestSwaps(pair, input.pairs, canPair).map((swap) => swap.pairs);
-    return { pair, swaps };
+    !input.played.has(pairKey(home, away)) &&
+    commonSlots(teams.get(home), teams.get(away), input.weekSlots).length > 0;
+  return suggestSwaps(input.pair, input.others, canPair).filter((swap) => {
+    const slots = swap.other.slot ? [...input.freeSlots, swap.other.slot] : input.freeSlots;
+    return schedulePairs(swap.pairs, slots, input.teams).every((planned) => planned.slot);
   });
-
-  return {
-    matches: matches.map(({ id, home, away }) => ({
-      home,
-      away,
-      slot: result.assignments.get(id) ?? null,
-    })),
-    decisions,
-  };
 }

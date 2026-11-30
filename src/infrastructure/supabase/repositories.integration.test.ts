@@ -1,15 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { confirmMatch, saveAvailability, captainLink } from "@/application/captain";
+import { confirmMatch, saveAvailability } from "@/application/captain";
+import { createLeague } from "@/application/leagues";
+import { captainLink } from "@/application/links";
 import { getOverview } from "@/application/overview";
 import type { Deps } from "@/application/ports";
-import { approveAndSend, getRoundBoard, moveMatch } from "@/application/rounds";
-import { createLeague, importTeams, saveCourts } from "@/application/setup";
+import { approveAndSend, moveMatch, openRoundBoard } from "@/application/rounds";
+import { importTeams } from "@/application/teams";
 import { FixedClock } from "@/application/testing/in-memory";
+import { saveCourts } from "@/application/venue";
 import { ManualViberChannel } from "../channels/viber";
 import { HmacLinkTokens } from "../links/hmac-tokens";
+import type { LineupClient } from "./client";
 import type { Database } from "./database.types";
-import { supabaseRepositories, type LineupClient } from "./repositories";
+import { supabaseRepositories } from "./repositories";
 
 const url = process.env.SUPABASE_URL!;
 const secret = process.env.SUPABASE_SECRET_KEY!;
@@ -77,7 +81,9 @@ describe("Supabase repositories", () => {
     for (const team of teams)
       await saveAvailability(deps, tokenOf(team.id), ["2@19:00", "2@20:00"]);
 
-    const board = await getRoundBoard(deps, venue.id, { leagueId: league.id });
+    const page = await openRoundBoard(deps, venue.id, { leagueId: league.id });
+    if (page.kind !== "board") throw new Error(page.kind);
+    const { board } = page;
     expect(board.stats).toMatchObject({ scheduled: 2, total: 2, withoutCommonSlot: 0 });
 
     const free = board.days[1]!.rows[3]!.cells[1]!;
@@ -100,7 +106,7 @@ describe("Supabase repositories", () => {
     const overviewDeps = depsFor(admin, new Date("2026-12-07T09:00:00Z"));
     const overview = await getOverview(overviewDeps, venue.id);
     expect(overview.kpis).toEqual({ confirmed: 1, waiting: 1, action: 0, total: 2 });
-    const events = await deps.repos.events.list(venue.id, match.id);
+    const events = await deps.repos.events.list(venue.id, [match.id]);
     expect(events.map((event) => event.type)).toEqual([
       "match_confirmed_by_team",
       "match_confirmed_by_team",

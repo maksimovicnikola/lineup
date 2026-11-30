@@ -1,7 +1,6 @@
 import { confirmMatch, noneFits, proposeSlot, alternativesFor, cancelLateMatch } from "./captain";
 import { forwardProposal, getOverview, markDepositUsed, remindAll, remindTeam } from "./overview";
-import { approveAndSend, getRoundBoard } from "./rounds";
-import { addCourts, addLeague } from "./testing/fixtures";
+import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
 async function weekInProgress() {
@@ -10,8 +9,7 @@ async function weekInProgress() {
   const a = await addLeague(ctx, { name: "Liga A", teams: 6, startDate: "2026-12-07" });
   const b = await addLeague(ctx, { name: "Liga B", teams: 4, startDate: "2026-12-07" });
   for (const league of [a.league, b.league]) {
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
-    await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+    await sendRound(ctx, league.id);
   }
   const token = (teamId: string) =>
     ctx.deps.tokens.sign({ kind: "captain", id: teamId, version: 1 });

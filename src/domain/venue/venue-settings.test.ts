@@ -9,8 +9,7 @@ describe("venue settings", () => {
     const deadlines = roundDeadlines("2026-12-07", DEFAULT_SETTINGS);
     expect(deadlines.lockAt.toISOString()).toBe("2026-11-29T23:00:00.000Z");
     expect(deadlines.confirmBy.toISOString()).toBe("2026-12-07T19:00:00.000Z");
-    expect(deadlines.confirmByDate).toBe("2026-12-07");
-    expect(deadlines.confirmByTime).toBe("20:00");
+    expect(deadlines.confirmDeadline).toEqual({ date: "2026-12-07", time: "20:00" });
   });
 
   it("requires at least 48 hours between the lock and the first match", () => {

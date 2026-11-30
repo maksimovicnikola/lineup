@@ -1,16 +1,13 @@
-import { Suspense } from "react";
 import { playerProfile } from "@/application/players";
-import { weekdayName } from "@/domain/time/calendar";
-import { linkDeps } from "@/server/deps";
+import { withLink } from "@/app/_shared/link";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { BackLink } from "@/ui/primitives";
-import { Loading, withLink } from "@/app/_shared/link";
+import { WeekdayChips } from "@/ui/WeekdayChips";
 import { updateDaysAction } from "../actions";
 
-async function Days({ params }: { params: PageProps<"/i/[token]/dani">["params"] }) {
+export default async function DaysPage({ params }: PageProps<"/i/[token]/dani">) {
   const { token } = await params;
-  const deps = await linkDeps();
-  return withLink(async () => {
+  return withLink(async (deps) => {
     const { player, venueWeekdays } = await playerProfile(deps, token);
     return (
       <>
@@ -20,30 +17,10 @@ async function Days({ params }: { params: PageProps<"/i/[token]/dani">["params"]
         <PhoneForm action={updateDaysAction.bind(null, token)} submitLabel="Sačuvaj">
           <fieldset className="lu-fieldset">
             <legend className="lu-sr-only">Dani</legend>
-            <div className="lu-chips lu-chips--wrap">
-              {venueWeekdays.map((day) => (
-                <label key={day} className="lu-chip lu-chip--strong">
-                  <input
-                    type="checkbox"
-                    name="weekday"
-                    value={day}
-                    defaultChecked={player.weekdays.includes(day)}
-                  />
-                  {weekdayName(day)}
-                </label>
-              ))}
-            </div>
+            <WeekdayChips days={venueWeekdays} checked={player.weekdays} />
           </fieldset>
         </PhoneForm>
       </>
     );
   });
-}
-
-export default function DaysPage(props: PageProps<"/i/[token]/dani">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Days params={props.params} />
-    </Suspense>
-  );
 }

@@ -1,5 +1,22 @@
 import { availabilityKey, type SlotRef } from "./slots";
-import { assignSlots, type MatchToSchedule, type TeamSchedulingProfile } from "./slot-assignment";
+import {
+  assignSlots,
+  eveningHalf,
+  type MatchToSchedule,
+  type TeamSchedulingProfile,
+} from "./slot-assignment";
+
+describe("eveningHalf", () => {
+  it("splits the evening into early and late around the middle time", () => {
+    const times = ["19:00", "20:00", "21:00", "22:00"];
+    expect(times.map(eveningHalf(times))).toEqual([-1, -1, 1, 1]);
+    expect(eveningHalf(["19:00", "20:00", "21:00"])("20:00")).toBe(0);
+  });
+
+  it("has no halves with a single time", () => {
+    expect(eveningHalf(["20:00"])("20:00")).toBe(0);
+  });
+});
 
 const slot = (date: string, time: string, courtId: string): SlotRef => ({ date, time, courtId });
 

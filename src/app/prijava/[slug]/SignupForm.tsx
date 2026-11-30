@@ -1,19 +1,15 @@
 "use client";
 
-import { useFormAction } from "@/ui/use-form-action";
 import type { CSSProperties } from "react";
+import { POSITION_SHORT_LABEL, POSITIONS } from "@/domain/players/free-player";
 import type { Weekday } from "@/domain/time/calendar";
 import { Button } from "@/ui/Button";
 import { FormError, TextField } from "@/ui/primitives";
+import { useFormAction } from "@/ui/use-form-action";
+import { WeekdayChips } from "@/ui/WeekdayChips";
 import { signupAction, type SignupState } from "./actions";
 
 const initial: SignupState = { error: null, errors: {} };
-
-const POSITIONS = [
-  { value: "goalkeeper", label: "Golman" },
-  { value: "field", label: "Polje" },
-  { value: "both", label: "Oba" },
-];
 
 function FieldError({ id, error }: { id: string; error?: string }) {
   return error ? (
@@ -23,13 +19,7 @@ function FieldError({ id, error }: { id: string; error?: string }) {
   ) : null;
 }
 
-export function SignupForm({
-  slug,
-  days,
-}: {
-  slug: string;
-  days: { weekday: Weekday; label: string }[];
-}) {
+export function SignupForm({ slug, days }: { slug: string; days: readonly Weekday[] }) {
   const [state, onSubmit, pending] = useFormAction(signupAction.bind(null, slug), initial);
   const { errors } = state;
   return (
@@ -54,16 +44,11 @@ export function SignupForm({
       />
       <fieldset className="lu-fieldset" aria-describedby="position-error">
         <legend>Pozicija</legend>
-        <div className="lu-chips" style={{ "--chips": 3 } as CSSProperties}>
+        <div className="lu-chips" style={{ "--chips": POSITIONS.length } as CSSProperties}>
           {POSITIONS.map((position, index) => (
-            <label key={position.value} className="lu-chip">
-              <input
-                type="radio"
-                name="position"
-                value={position.value}
-                defaultChecked={index === 0}
-              />
-              {position.label}
+            <label key={position} className="lu-chip">
+              <input type="radio" name="position" value={position} defaultChecked={index === 0} />
+              {POSITION_SHORT_LABEL[position]}
             </label>
           ))}
         </div>
@@ -71,14 +56,7 @@ export function SignupForm({
       </fieldset>
       <fieldset className="lu-fieldset" aria-describedby="weekdays-error">
         <legend>Kada možete</legend>
-        <div className="lu-chips" style={{ "--chips": Math.min(days.length, 3) } as CSSProperties}>
-          {days.map((day) => (
-            <label key={day.weekday} className="lu-chip">
-              <input type="checkbox" name="weekday" value={day.weekday} defaultChecked />
-              {day.label}
-            </label>
-          ))}
-        </div>
+        <WeekdayChips days={days} checked={days} />
         <FieldError id="weekdays-error" error={errors.weekdays} />
       </fieldset>
       <label className="lu-check">

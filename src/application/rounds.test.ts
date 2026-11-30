@@ -1,16 +1,14 @@
 import { availabilityKey } from "@/domain/scheduling/slots";
-import { createTestContext } from "./testing/in-memory";
-import { addCourts, addLeague } from "./testing/fixtures";
 import {
   approveAndSend,
-  getRoundBoard,
   moveMatch,
+  openRoundBoard,
   postponeMatch,
   regenerateRound,
-  roundToOpen,
   swapOpponents,
-  totalRounds,
 } from "./rounds";
+import { addCourts, addLeague, openBoard } from "./testing/fixtures";
+import { createTestContext } from "./testing/in-memory";
 
 async function setup(options: Parameters<typeof addLeague>[1] = { teams: 6 }) {
   const ctx = createTestContext();
@@ -20,20 +18,27 @@ async function setup(options: Parameters<typeof addLeague>[1] = { teams: 6 }) {
 }
 
 describe("round lifecycle", () => {
-  it("counts rounds for one and two legs", () => {
-    expect(totalRounds(18, 1)).toBe(17);
-    expect(totalRounds(7, 1)).toBe(7);
-    expect(totalRounds(6, 2)).toBe(10);
+  it("has no board before there is a league with two teams", async () => {
+    const ctx = createTestContext();
+    expect(await openRoundBoard(ctx.deps, ctx.venue.id, {})).toEqual({ kind: "no_leagues" });
+    const { league } = await addLeague(ctx, { teams: 1 });
+    expect(await openRoundBoard(ctx.deps, ctx.venue.id, {})).toMatchObject({
+      kind: "no_teams",
+      league: { id: league.id },
+    });
+    expect(ctx.db.rounds).toEqual([]);
   });
 
-  it("opens the first unsent round of the season", async () => {
+  it("opens the last round instead of creating one past the end of the season", async () => {
     const { ctx, league } = await setup();
-    expect(await roundToOpen(ctx.deps, ctx.venue.id, league.id)).toBe(1);
+    const board = await openBoard(ctx, { leagueId: league.id, number: 99 });
+    expect(board.round.number).toBe(5);
+    expect(ctx.db.rounds.map((round) => round.number)).toEqual([5]);
   });
 
   it("creates a draft with every pair placed in a free slot when the board is first opened", async () => {
     const { ctx, league } = await setup();
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
 
     expect(board.round.number).toBe(1);
     expect(board.round.status).toBe("draft");
@@ -55,9 +60,9 @@ describe("round lifecycle", () => {
   it("marks slots taken by other leagues on the board", async () => {
     const { ctx, league } = await setup();
     const other = await addLeague(ctx, { name: "Liga B", teams: 4 });
-    await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: other.league.id });
+    await openBoard(ctx, { leagueId: other.league.id });
 
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     const cells = board.days.flatMap((day) => day.rows.flatMap((row) => row.cells));
     expect(cells.filter((cell) => cell.kind === "other_league")).toHaveLength(2);
     expect(cells.find((cell) => cell.kind === "other_league")).toMatchObject({
@@ -74,7 +79,7 @@ describe("round lifecycle", () => {
       // Round 1 pairs team 1 with team 4 and team 2 with team 3 (circle method).
       availability: (index) => (index === 0 ? [tue19] : index === 3 ? [wed19] : [tue19, wed19]),
     });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
 
     expect(board.stats.withoutCommonSlot).toBe(1);
     expect(board.decisions).toHaveLength(1);
@@ -83,7 +88,7 @@ describe("round lifecycle", () => {
       [teams[0]!.id, teams[3]!.id].sort(),
     );
     expect(decision!.swaps.length).toBeGreaterThan(0);
-    expect(decision!.homeName).toBe("Liga A ekipa 1");
+    expect(decision!.match.homeName).toBe("Liga A ekipa 1");
   });
 
   it("applies a swap so both new pairs get a slot", async () => {
@@ -93,7 +98,7 @@ describe("round lifecycle", () => {
       teams: 4,
       availability: (index) => (index === 0 ? [tue19] : index === 3 ? [wed19] : [tue19, wed19]),
     });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     const decision = board.decisions[0]!;
     const swap = decision.swaps[0]!;
 
@@ -103,7 +108,7 @@ describe("round lifecycle", () => {
       pairs: swap.pairs,
     });
 
-    const after = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const after = await openBoard(ctx, { leagueId: league.id });
     expect(after.stats.scheduled).toBe(2);
     expect(after.decisions).toEqual([]);
   });
@@ -114,7 +119,7 @@ describe("round lifecycle", () => {
       teams: 2,
       availability: () => [tue19],
     });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     const matchId = board.matches[0]!.id;
 
     const result = await moveMatch(ctx.deps, ctx.venue.id, {
@@ -136,7 +141,7 @@ describe("round lifecycle", () => {
 
   it("refuses to move a match into an occupied slot", async () => {
     const { ctx, league } = await setup({ teams: 4 });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     const [first, second] = board.matches;
 
     await expect(
@@ -146,23 +151,23 @@ describe("round lifecycle", () => {
 
   it("regenerates a draft round from current availability", async () => {
     const { ctx, league } = await setup({ teams: 4 });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     await regenerateRound(ctx.deps, ctx.venue.id, board.round.id);
-    const after = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const after = await openBoard(ctx, { leagueId: league.id });
     expect(after.matches).toHaveLength(2);
     expect(after.matches.map((m) => m.id)).not.toEqual(board.matches.map((m) => m.id));
   });
 
   it("sends a complete round: matches wait for captains and the group message is prepared", async () => {
     const { ctx, league } = await setup({ teams: 4 });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
 
     const sent = await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
 
     expect(sent.delivery.text).toBe(
       "Kolo 1 (Liga A) je otvoreno. Potvrdite svoj meč preko ličnog linka do ponedeljka, 7. dec u 20:00. Hvala!",
     );
-    const after = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id, number: 1 });
+    const after = await openBoard(ctx, { leagueId: league.id, number: 1 });
     expect(after.round.status).toBe("sent");
     expect(after.matches.every((match) => match.status === "pending")).toBe(true);
     expect(ctx.db.messages).toHaveLength(1);
@@ -176,7 +181,7 @@ describe("round lifecycle", () => {
       teams: 2,
       availability: (index) => [availabilityKey(2, index === 0 ? "19:00" : "20:00")],
     });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     await expect(approveAndSend(ctx.deps, ctx.venue.id, board.round.id)).rejects.toThrow(
       "Prvo rešite mečeve bez termina.",
     );
@@ -184,7 +189,7 @@ describe("round lifecycle", () => {
 
   it("resets confirmations when the manager moves a sent match", async () => {
     const { ctx, courts, league } = await setup({ teams: 2 });
-    const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const board = await openBoard(ctx, { leagueId: league.id });
     await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
     const match = ctx.db.matches[0]!;
     ctx.db.matches[0] = { ...match, confirmedHome: true };
@@ -199,12 +204,12 @@ describe("round lifecycle", () => {
 
   it("carries a postponed match into the next round", async () => {
     const { ctx, league } = await setup({ teams: 4 });
-    const first = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const first = await openBoard(ctx, { leagueId: league.id });
     const postponed = first.matches[0]!;
     await postponeMatch(ctx.deps, ctx.venue.id, postponed.id);
     await approveAndSend(ctx.deps, ctx.venue.id, first.round.id);
 
-    const second = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
+    const second = await openBoard(ctx, { leagueId: league.id });
     expect(second.round.number).toBe(2);
     expect(second.matches).toHaveLength(3);
     expect(

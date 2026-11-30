@@ -1,29 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { getRoundBoard } from "@/application/rounds";
+import { openRoundBoard, type LeagueOption } from "@/application/rounds";
+import { searchParam } from "@/app/_shared/params";
 import { formatDateSpan } from "@/domain/time/calendar";
-import { requireManager } from "@/server/deps";
+import { requireManager } from "@/server/auth";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button, ButtonLink } from "@/ui/Button";
 import { ChannelAction } from "@/ui/ChannelButton";
 import { Kpi, PageHeader, StatusBadge } from "@/ui/primitives";
-import { approveAndSendAction, regenerateAction } from "../actions";
+import { approveAndSendAction, regenerateAction } from "../_actions/round";
 import { RoundBoardView } from "./RoundBoardView";
 
 export const metadata: Metadata = { title: "Kolo · LineUp" };
 
-function single(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
+const roundHref = (leagueId: string, number?: number) =>
+  number ? `/kolo?liga=${leagueId}&kolo=${number}` : `/kolo?liga=${leagueId}`;
+
+function LeagueTabs({ leagues, current }: { leagues: LeagueOption[]; current: string }) {
+  return (
+    <nav className="lu-tabs" aria-label="Lige">
+      {leagues.map((league) => (
+        <Link
+          key={league.id}
+          href={roundHref(league.id)}
+          aria-current={league.id === current ? "page" : undefined}
+        >
+          {league.name}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
-async function Board({ searchParams }: { searchParams: PageProps<"/kolo">["searchParams"] }) {
-  const params = await searchParams;
+export default async function RoundPage({ searchParams }: PageProps<"/kolo">) {
+  const query = await searchParams;
   const { deps, venueId } = await requireManager();
-  const leagues = await deps.repos.leagues.list(venueId);
-  const first = leagues[0];
-  if (!first) {
+  const requested = Number(searchParam(query, "kolo"));
+  const number = Number.isInteger(requested) && requested > 0 ? requested : undefined;
+  const page = await openRoundBoard(deps, venueId, {
+    leagueId: searchParam(query, "liga"),
+    number,
+  });
+
+  if (page.kind === "no_leagues") {
     return (
       <>
         <PageHeader title="Kolo" />
@@ -38,28 +58,35 @@ async function Board({ searchParams }: { searchParams: PageProps<"/kolo">["searc
       </>
     );
   }
-  const leagueId = leagues.some((league) => league.id === single(params.liga))
-    ? single(params.liga)!
-    : first.id;
-  const requested = Number(single(params.kolo));
-  const board = await getRoundBoard(deps, venueId, {
-    leagueId,
-    number: Number.isInteger(requested) && requested > 0 ? requested : undefined,
-  });
-  if (board.totalRounds > 0 && board.round.number > board.totalRounds) {
-    redirect(`/kolo?liga=${leagueId}&kolo=${board.totalRounds}`);
+  if (page.kind === "no_teams") {
+    return (
+      <>
+        <PageHeader eyebrow={page.league.name} title="Kolo" />
+        <LeagueTabs leagues={page.leagues} current={page.league.id} />
+        <div className="lu-card">
+          <p>Za raspored su potrebne bar dve ekipe u ligi {page.league.name}.</p>
+          <div className="lu-actions">
+            <ButtonLink href={`/ekipe?liga=${page.league.id}`} variant="primary">
+              Dodaj ekipe
+            </ButtonLink>
+          </div>
+        </div>
+      </>
+    );
   }
-  const { round, stats } = board;
+
+  const { board } = page;
+  const { league, round, stats } = board;
+  if (number !== undefined && number !== round.number) redirect(roundHref(league.id, round.number));
   const firstDay = board.days[0]?.date;
   const lastDay = board.days.at(-1)?.date;
   const span = firstDay && lastDay ? formatDateSpan(firstDay, lastDay) : "";
-  const roundHref = (number: number) => `/kolo?liga=${leagueId}&kolo=${number}`;
   const unscheduled = stats.total - stats.scheduled;
 
   return (
     <>
       <PageHeader
-        eyebrow={`${board.league.name} · ${span}`}
+        eyebrow={`${league.name} · ${span}`}
         title={`Kolo ${round.number}`}
         actions={
           round.status === "draft" ? (
@@ -84,20 +111,12 @@ async function Board({ searchParams }: { searchParams: PageProps<"/kolo">["searc
           )
         }
       />
-      <nav className="lu-tabs" aria-label="Lige">
-        {board.leagues.map((league) => (
-          <Link
-            key={league.id}
-            href={`/kolo?liga=${league.id}`}
-            aria-current={league.id === leagueId ? "page" : undefined}
-          >
-            {league.name}
-          </Link>
-        ))}
-      </nav>
+      <LeagueTabs leagues={board.leagues} current={league.id} />
       <div className="lu-spread">
         {round.number > 1 ? (
-          <Link href={roundHref(round.number - 1)}>← Kolo {round.number - 1}</Link>
+          <Link className="lu-pager-link" href={roundHref(league.id, round.number - 1)}>
+            ← Kolo {round.number - 1}
+          </Link>
         ) : (
           <span />
         )}
@@ -105,7 +124,9 @@ async function Board({ searchParams }: { searchParams: PageProps<"/kolo">["searc
           Kolo {round.number} od {board.totalRounds}
         </span>
         {round.number < board.totalRounds ? (
-          <Link href={roundHref(round.number + 1)}>Kolo {round.number + 1} →</Link>
+          <Link className="lu-pager-link" href={roundHref(league.id, round.number + 1)}>
+            Kolo {round.number + 1} →
+          </Link>
         ) : (
           <span />
         )}
@@ -127,15 +148,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/kolo">["searc
           Kolo se šalje kada svaki meč ima termin ili je prebačen u sledeće kolo.
         </p>
       )}
-      <RoundBoardView key={round.id} board={board} initialMatchId={single(params.mec)} />
+      <RoundBoardView key={round.id} board={board} initialMatchId={searchParam(query, "mec")} />
     </>
-  );
-}
-
-export default function RoundPage(props: PageProps<"/kolo">) {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje kola" />}>
-      <Board searchParams={props.searchParams} />
-    </Suspense>
   );
 }

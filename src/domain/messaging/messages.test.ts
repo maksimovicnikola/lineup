@@ -23,7 +23,8 @@ describe("neutral messages", () => {
 
   it("builds a reminder for a captain who has not confirmed", () => {
     const message = reminderMessage({
-      recipient: { name: "Detelinara", phone: "+381657778899" },
+      recipient: { name: "Nikola P.", phone: "+381657778899" },
+      teamName: "Detelinara",
       opponentName: "Telep FC",
       slot: { date: "2026-12-08", time: "21:00", courtName: "Teren 2" },
       deadline: { date: "2026-12-07", time: "20:00" },
@@ -31,7 +32,7 @@ describe("neutral messages", () => {
     });
     expect(message).toEqual({
       kind: "reminder",
-      recipient: { name: "Detelinara", phone: "+381657778899" },
+      recipient: { name: "Nikola P.", phone: "+381657778899" },
       title: "Potvrdite meč",
       body:
         "Detelinara – Telep FC, Utorak, 8. dec u 21:00, Teren 2. " +

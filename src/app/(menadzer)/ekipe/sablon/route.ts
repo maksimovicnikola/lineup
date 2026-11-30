@@ -1,5 +1,5 @@
 import { teamTemplateWorkbook } from "@/infrastructure/excel/team-sheet";
-import { requireManager } from "@/server/deps";
+import { requireManager } from "@/server/auth";
 
 export async function GET() {
   await requireManager();

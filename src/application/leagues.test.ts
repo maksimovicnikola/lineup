@@ -1,7 +1,6 @@
 import { confirmMatch, noneFits } from "./captain";
-import { listLeagues } from "./leagues";
-import { approveAndSend, getRoundBoard } from "./rounds";
-import { addCourts, addLeague } from "./testing/fixtures";
+import { createLeague, leagueOptions, listLeagues } from "./leagues";
+import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
 describe("leagues overview", () => {
@@ -12,8 +11,7 @@ describe("leagues overview", () => {
     const b = await addLeague(ctx, { name: "Liga B", teams: 4 });
     const c = await addLeague(ctx, { name: "Liga C", teams: 2 });
     for (const league of [a.league, b.league, c.league]) {
-      const board = await getRoundBoard(ctx.deps, ctx.venue.id, { leagueId: league.id });
-      await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+      await sendRound(ctx, league.id);
     }
     const token = (teamId: string) =>
       ctx.deps.tokens.sign({ kind: "captain", id: teamId, version: 1 });
@@ -36,5 +34,27 @@ describe("leagues overview", () => {
       totalRounds: 3,
       openRound: 2,
     });
+    expect(result.newLeagueStart).toBe("2026-12-07");
+    expect((await leagueOptions(ctx.deps, ctx.venue.id)).map((option) => option.name)).toEqual([
+      "Liga A",
+      "Liga B",
+      "Liga C",
+    ]);
+  });
+
+  it("creates a league that starts on a Monday, with a unique name", async () => {
+    const ctx = createTestContext();
+    await expect(
+      createLeague(ctx.deps, ctx.venue.id, { name: "Liga A", legs: 1, startDate: "2026-12-08" }),
+    ).rejects.toThrow("Prvo kolo počinje u ponedeljak.");
+    const league = await createLeague(ctx.deps, ctx.venue.id, {
+      name: " Liga A ",
+      legs: 2,
+      startDate: "2026-12-07",
+    });
+    expect(league).toMatchObject({ name: "Liga A", legs: 2 });
+    await expect(
+      createLeague(ctx.deps, ctx.venue.id, { name: "liga a", legs: 1, startDate: "2026-12-07" }),
+    ).rejects.toThrow("Liga sa tim nazivom već postoji.");
   });
 });

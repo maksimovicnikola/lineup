@@ -1,12 +1,10 @@
 "use client";
 
-import { useFormAction } from "./use-form-action";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { INITIAL_FORM_STATE, type FormState } from "./action-result";
 import { Button } from "./Button";
-import type { FormState } from "./FormDialog";
 import { FormError } from "./primitives";
-
-const initial: FormState = { error: null };
+import { useFormAction } from "./use-form-action";
 
 /** Phone screen form: fields on top, one big primary action at the bottom of the screen. */
 export function PhoneForm({
@@ -20,7 +18,7 @@ export function PhoneForm({
   children: ReactNode;
   variant?: "primary" | "secondary";
 }) {
-  const [state, onSubmit, pending] = useFormAction(action, initial);
+  const [state, onSubmit, pending] = useFormAction(action, INITIAL_FORM_STATE);
   return (
     <form onSubmit={onSubmit} className="lu-stack lu-grow">
       {children}

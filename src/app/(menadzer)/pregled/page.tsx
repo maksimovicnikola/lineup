@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { getOverview, type OverviewAction } from "@/application/overview";
-import { requireManager } from "@/server/deps";
+import { requireManager } from "@/server/auth";
+import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
 import { ChannelAction } from "@/ui/ChannelButton";
-import { ActionButton } from "@/ui/ActionButton";
 import { Kpi, List, ListItem, PageHeader, StatusBadge, type BadgeKind } from "@/ui/primitives";
 import {
   forwardProposalAction,
   markDepositUsedAction,
-  postponeAction,
   remindAllAction,
   remindTeamAction,
-} from "../actions";
+} from "../_actions/overview";
+import { postponeAction } from "../_actions/round";
 
 export const metadata: Metadata = { title: "Pregled · LineUp" };
 
@@ -72,10 +71,10 @@ function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel
   );
 }
 
-async function Overview() {
+export default async function OverviewPage() {
   const { deps, venueId } = await requireManager();
   const overview = await getOverview(deps, venueId);
-  if (!overview.venue.setupCompleted) redirect("/postavka");
+  if (!overview.setupCompleted) redirect("/postavka");
   const channel = overview.channelLabel;
 
   return (
@@ -149,13 +148,5 @@ async function Overview() {
         </section>
       </div>
     </>
-  );
-}
-
-export default function OverviewPage() {
-  return (
-    <Suspense fallback={<div className="lu-skeleton" aria-label="Učitavanje pregleda" />}>
-      <Overview />
-    </Suspense>
   );
 }

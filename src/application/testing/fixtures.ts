@@ -1,12 +1,7 @@
-import { availabilityGrid, availabilityKey } from "@/domain/scheduling/slots";
+import { availabilityKeys } from "@/domain/scheduling/slots";
 import type { League, Team } from "../ports";
+import { approveAndSend, openRoundBoard, type RoundBoard } from "../rounds";
 import type { TestContext } from "./in-memory";
-
-function everySlot(ctx: TestContext): string[] {
-  return availabilityGrid(ctx.venue.settings).flatMap(({ weekday, times }) =>
-    times.map((time) => availabilityKey(weekday, time)),
-  );
-}
 
 export async function addCourts(ctx: TestContext, count = 3) {
   return ctx.deps.repos.courts.replace(
@@ -47,10 +42,26 @@ export async function addLeague(
   for (const [index, team] of created.entries()) {
     teams.push(
       await ctx.deps.repos.teams.update(ctx.venue.id, team.id, {
-        availability: input.availability?.(index) ?? everySlot(ctx),
+        availability: input.availability?.(index) ?? availabilityKeys(ctx.venue.settings),
         availabilityUpdatedAt: "2026-11-29T10:00:00.000Z",
       }),
     );
   }
   return { league, teams };
+}
+
+export async function openBoard(
+  ctx: TestContext,
+  input: { leagueId: string; number?: number },
+): Promise<RoundBoard> {
+  const page = await openRoundBoard(ctx.deps, ctx.venue.id, input);
+  if (page.kind !== "board") throw new Error(`Kolo nema tablu: ${page.kind}`);
+  return page.board;
+}
+
+/** Opens the round the league works on and sends it to the captains. */
+export async function sendRound(ctx: TestContext, leagueId: string): Promise<RoundBoard> {
+  const board = await openBoard(ctx, { leagueId });
+  await approveAndSend(ctx.deps, ctx.venue.id, board.round.id);
+  return board;
 }
