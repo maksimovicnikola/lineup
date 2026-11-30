@@ -23,7 +23,7 @@ const admin = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPA
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-async function main() {
+async function main(email: string, password: string, name: string, slug: string) {
   const user = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (user.error) throw user.error;
   const venue = await admin.from("venues").insert({ name, city: "", slug }).select().single();
@@ -38,7 +38,7 @@ async function main() {
   console.log(`Nalog ${email} upravlja balonom ${name}. Prijava: ${process.env.APP_URL}/ulaz`);
 }
 
-main().catch((error: unknown) => {
+main(email, password, name, slug).catch((error: unknown) => {
   console.error(error);
   process.exit(1);
 });
