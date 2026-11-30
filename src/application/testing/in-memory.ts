@@ -360,6 +360,7 @@ export function createTestContext(now = new Date("2026-11-30T09:00:00Z")): TestC
     city: "Novi Sad",
     slug: "balon-liman",
     settings: DEFAULT_SETTINGS,
+    settingsSavedAt: "2026-11-01T10:00:00.000Z",
     setupCompleted: true,
   };
   db.venues.push(venue);

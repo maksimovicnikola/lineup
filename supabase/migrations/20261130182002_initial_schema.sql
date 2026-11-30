@@ -10,6 +10,7 @@ create table public.venues (
   city text not null default '',
   slug text not null unique check (slug ~ '^[a-z0-9-]{3,64}$'),
   settings jsonb not null default '{}'::jsonb,
+  settings_saved_at timestamptz,
   setup_completed boolean not null default false,
   created_at timestamptz not null default now()
 );

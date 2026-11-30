@@ -12,6 +12,8 @@ export type Venue = {
   city: string;
   slug: string;
   settings: VenueSettings;
+  /** When the manager last saved slot settings; null until the setup step is done. */
+  settingsSavedAt: string | null;
   setupCompleted: boolean;
 };
 
@@ -110,7 +112,9 @@ export interface VenueRepository {
   bySlug(slug: string): Promise<Venue | null>;
   update(
     venueId: string,
-    patch: Partial<Pick<Venue, "name" | "city" | "settings" | "setupCompleted">>,
+    patch: Partial<
+      Pick<Venue, "name" | "city" | "settings" | "settingsSavedAt" | "setupCompleted">
+    >,
   ): Promise<Venue>;
 }
 

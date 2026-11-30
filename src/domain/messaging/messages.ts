@@ -7,7 +7,7 @@ import { formatDateLong, isoWeekday, type IsoDate, type LocalTime } from "../tim
  * an SMS or a push notification; nothing here names a channel.
  */
 export type NeutralMessage = {
-  kind: "group_announcement" | "reminder" | "new_slot_proposal" | "player_request";
+  kind: "group_announcement" | "reminder" | "new_slot_proposal" | "player_request" | "direct";
   recipient: { name: string; phone: PhoneNumber | null };
   title: string;
   body: string;
