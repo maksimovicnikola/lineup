@@ -41,6 +41,7 @@ import {
 } from "./lookups";
 import { BY_MANAGER, recordEvents, saveChange } from "./match-changes";
 import { captainRecipient, prepareGroupMessage, prepareMessage } from "./messaging";
+import { disputedResults } from "./results";
 import type {
   Court,
   Deps,
@@ -388,7 +389,10 @@ function deadlineLabel(week: WeekContext, now: Date): string | null {
 }
 
 export async function getOverview(deps: Deps, venueId: string) {
-  const week = await currentWeek(deps, venueId);
+  const [week, disputes] = await Promise.all([
+    currentWeek(deps, venueId),
+    disputedResults(deps, venueId),
+  ]);
   const now = deps.clock.now();
   const { actions, waiting, searching, kpis } = summarize(week, now);
   const hoursToDeadline = week.deadlines
@@ -398,8 +402,10 @@ export async function getOverview(deps: Deps, venueId: string) {
     setupCompleted: week.venue.setupCompleted,
     dateLabel: `${weekdayName(isoWeekday(week.date))}, ${formatDayMonth(week.date)}`,
     roundLabel: roundLabel(week.rounds),
-    kpis,
+    kpis: { ...kpis, action: kpis.action + disputes.length },
     actions,
+    /** Disputed scores, also from last week: a dispute often comes after the week has turned. */
+    disputes,
     waiting,
     searching,
     deadlineLabel: deadlineLabel(week, now),

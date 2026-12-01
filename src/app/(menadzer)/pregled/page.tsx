@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getOverview, type OverviewAction } from "@/application/overview";
+import type { DisputeRow } from "@/application/results";
 import { requireManager } from "@/server/auth";
 import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
 import { ChannelAction } from "@/ui/ChannelButton";
 import { Kpi, List, ListItem, PageHeader, StatusBadge, type BadgeKind } from "@/ui/primitives";
+import { ScoreForm } from "@/ui/ScoreForm";
 import {
   confirmForTeamsAction,
   forwardProposalAction,
@@ -13,6 +15,7 @@ import {
   remindAllAction,
   remindTeamAction,
 } from "../_actions/overview";
+import { setResultAction } from "../_actions/results";
 import { postponeAction } from "../_actions/round";
 
 export const metadata: Metadata = { title: "Pregled · LineUp" };
@@ -86,6 +89,25 @@ function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel
   );
 }
 
+function DisputeCard({ item }: { item: DisputeRow }) {
+  return (
+    <article className="lu-card">
+      <div>
+        <StatusBadge kind="decide">Sporan rezultat · {item.leagueName}</StatusBadge>
+      </div>
+      <h3 className="lu-section-title">{item.matchLabel}</h3>
+      <p>{item.text}</p>
+      <ScoreForm
+        action={setResultAction.bind(null, item.matchId)}
+        homeName={item.homeName}
+        awayName={item.awayName}
+        initial={item.score}
+        submitLabel="Upiši konačan rezultat"
+      />
+    </article>
+  );
+}
+
 export default async function OverviewPage() {
   const { deps, venueId } = await requireManager();
   const overview = await getOverview(deps, venueId);
@@ -123,13 +145,15 @@ export default async function OverviewPage() {
           <h2 id="akcije" className="lu-section-title">
             Traži vašu akciju
           </h2>
-          {overview.actions.length === 0 ? (
+          {overview.actions.length === 0 && overview.disputes.length === 0 && (
             <p className="lu-card lu-card--muted">Nema otvorenih odluka. Sve teče po planu.</p>
-          ) : (
-            overview.actions.map((item) => (
-              <ActionCard key={`${item.kind}-${item.matchId}`} item={item} channelLabel={channel} />
-            ))
           )}
+          {overview.actions.map((item) => (
+            <ActionCard key={`${item.kind}-${item.matchId}`} item={item} channelLabel={channel} />
+          ))}
+          {overview.disputes.map((item) => (
+            <DisputeCard key={`result-${item.matchId}`} item={item} />
+          ))}
         </section>
         <section className="lu-stack" aria-labelledby="ceka">
           <div className="lu-spread">

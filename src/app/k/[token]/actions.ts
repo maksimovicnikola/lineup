@@ -10,10 +10,11 @@ import {
   recordPlayerContact,
   saveAvailability,
 } from "@/application/captain";
+import { answerMatchResult, reportMatchResult } from "@/application/results";
 import { isWantedPosition } from "@/domain/players/free-player";
 import { parseSlotId } from "@/domain/scheduling/slots";
 import { redirectOnSuccess, toFormState, viaLink } from "@/server/action";
-import { numberOr, text, texts } from "@/server/form";
+import { numberOr, scoreInput, text, texts } from "@/server/form";
 import type { ActionResult, FormState } from "@/ui/action-result";
 
 /** The value of the "no slot fits" choice in the new slot form. */
@@ -112,4 +113,25 @@ export async function rateAction(
     ratePlayer(deps, token, matchId, score, text(form, "comment")),
   );
   return redirectOnSuccess(result, `${home(token)}/raspored`);
+}
+
+export async function reportResultAction(
+  token: string,
+  matchId: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const result = await viaLink((deps) => reportMatchResult(deps, token, matchId, scoreInput(form)));
+  return toFormState(result, () => "Rezultat je upisan.");
+}
+
+export async function answerResultAction(
+  token: string,
+  matchId: string,
+  agrees: boolean,
+): Promise<ActionResult> {
+  return viaLink(async (deps) => {
+    await answerMatchResult(deps, token, matchId, agrees);
+    return undefined;
+  });
 }

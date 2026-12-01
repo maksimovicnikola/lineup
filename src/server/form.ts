@@ -17,6 +17,11 @@ export function numberOr(form: FormData, name: string, fallback: number): number
   return value && Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** Goals of both teams; an empty field fails the score check of the use case. */
+export function scoreInput(form: FormData): { home: number; away: number } {
+  return { home: numberOr(form, "home", Number.NaN), away: numberOr(form, "away", Number.NaN) };
+}
+
 export function weekdays(form: FormData, name = "weekday"): Weekday[] {
   return texts(form, name).map(Number).filter(isWeekday);
 }

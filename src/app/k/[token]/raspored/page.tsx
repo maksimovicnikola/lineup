@@ -14,7 +14,7 @@ const STATUS: Partial<Record<ScheduleEntry["match"]["status"], string>> = {
 };
 
 function Fixture({ entry, next, token }: { entry: ScheduleEntry; next?: boolean; token: string }) {
-  const { match, toRate } = entry;
+  const { match, toRate, result } = entry;
   const status =
     match.status === "pending"
       ? match.confirmed
@@ -37,6 +37,7 @@ function Fixture({ entry, next, token }: { entry: ScheduleEntry; next?: boolean;
       </div>
       <span className="lu-fixture__opponent">{match.opponentName}</span>
       {next && status && <StatusDot muted={match.status !== "confirmed"}>{status}</StatusDot>}
+      {result && <span className="lu-strong">{result}</span>}
       {toRate && (
         <Link className="lu-rate-link" href={`/k/${token}/mec/${match.id}/ocena`}>
           Ocenite igrača {toRate.name}

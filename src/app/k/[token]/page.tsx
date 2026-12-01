@@ -1,14 +1,17 @@
-import { CalendarDays, ListOrdered, UserPlus } from "lucide-react";
+import { CalendarDays, ListOrdered, Trophy, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { captainHome, type CaptainMatchView } from "@/application/captain";
+import type { ResultTask } from "@/application/results";
 import { slotLabel, withLink } from "@/app/_shared/link";
+import { RESULT_STANDS_AFTER_HOURS } from "@/domain/matches/result";
 import { formatDateLong } from "@/domain/time/calendar";
 import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
 import { MatchCard, StatusDot } from "@/ui/MatchCard";
 import { Logo } from "@/ui/primitives";
-import { confirmAction, noneFitsAction } from "./actions";
+import { ScoreForm } from "@/ui/ScoreForm";
+import { answerResultAction, confirmAction, noneFitsAction, reportResultAction } from "./actions";
 
 function statusLine(match: CaptainMatchView): { text: string; muted: boolean } {
   const opponent = `Ekipa ${match.opponentName}`;
@@ -109,10 +112,78 @@ function NextMatch({ token, match }: { token: string; match: CaptainMatchView })
   );
 }
 
+function ResultCard({ token, task }: { token: string; task: ResultTask }) {
+  const score = task.score ? `${task.score.home}:${task.score.away}` : "";
+  const form = (submitLabel: string) => (
+    <ScoreForm
+      action={reportResultAction.bind(null, token, task.matchId)}
+      homeName={task.homeName}
+      awayName={task.awayName}
+      initial={task.score}
+      submitLabel={submitLabel}
+      large
+    />
+  );
+  return (
+    <article className="lu-card">
+      <p className="lu-eyebrow">
+        Kolo {task.roundNumber} · {task.when}
+      </p>
+      <h3 className="lu-section-title">
+        {task.homeName} – {task.awayName}
+      </h3>
+      {task.kind === "enter" && (
+        <>
+          <p className="lu-muted">Upišite rezultat. Druga ekipa ga potvrđuje.</p>
+          {form("Upiši rezultat")}
+        </>
+      )}
+      {task.kind === "answer" && (
+        <>
+          <p>
+            Druga ekipa je upisala <strong>{score}</strong>. Da li je tačno?
+          </p>
+          <ActionButton
+            action={answerResultAction.bind(null, token, task.matchId, true)}
+            variant="strong"
+            size="l"
+            block
+          >
+            Tačno
+          </ActionButton>
+          <ActionButton
+            action={answerResultAction.bind(null, token, task.matchId, false)}
+            size="l"
+            block
+            confirm="Menadžer proverava i upisuje tačan rezultat. Nastaviti?"
+          >
+            Nije tačno
+          </ActionButton>
+        </>
+      )}
+      {task.kind === "waiting" && (
+        <>
+          <p className="lu-muted">
+            Upisali ste {score}. Čeka se potvrda druge ekipe; ako ga ne ospori za{" "}
+            {RESULT_STANDS_AFTER_HOURS} h, rezultat važi.
+          </p>
+          <details className="lu-details">
+            <summary>Ispravi rezultat</summary>
+            {form("Sačuvaj ispravku")}
+          </details>
+        </>
+      )}
+    </article>
+  );
+}
+
 export default async function CaptainHomePage({ params }: PageProps<"/k/[token]">) {
   const { token } = await params;
   return withLink(async (deps) => {
-    const { team, league, venue, next, availabilityEntered } = await captainHome(deps, token);
+    const { team, league, venue, next, availabilityEntered, results } = await captainHome(
+      deps,
+      token,
+    );
     const base = `/k/${token}`;
     if (!availabilityEntered) redirect(`${base}/dostupnost`);
     return (
@@ -134,6 +205,16 @@ export default async function CaptainHomePage({ params }: PageProps<"/k/[token]"
             </p>
           </div>
         )}
+        {results.length > 0 && (
+          <section className="lu-stack" aria-labelledby="rezultati">
+            <h2 id="rezultati" className="lu-section-title">
+              Rezultat odigranog meča
+            </h2>
+            {results.map((task) => (
+              <ResultCard key={task.matchId} token={token} task={task} />
+            ))}
+          </section>
+        )}
         <nav className="lu-tiles" aria-label="Kapiten">
           {next?.slot && next.status !== "late_cancelled" && (
             <Link className="lu-tile" href={`${base}/mec/${next.id}/igrac`}>
@@ -148,6 +229,10 @@ export default async function CaptainHomePage({ params }: PageProps<"/k/[token]"
           <Link className="lu-tile" href={`${base}/raspored`}>
             <ListOrdered aria-hidden />
             Raspored ekipe
+          </Link>
+          <Link className="lu-tile" href={`${base}/tabela`}>
+            <Trophy aria-hidden />
+            Tabela lige
           </Link>
         </nav>
         <p className="lu-phone__bottom lu-muted lu-center">

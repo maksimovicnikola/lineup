@@ -5,6 +5,7 @@ import { createLeague } from "@/application/leagues";
 import { captainLink } from "@/application/links";
 import { getOverview } from "@/application/overview";
 import type { Deps } from "@/application/ports";
+import { answerMatchResult, reportMatchResult, setMatchResult } from "@/application/results";
 import { approveAndSend, moveMatch, openRoundBoard } from "@/application/rounds";
 import { importTeams } from "@/application/teams";
 import { FixedClock } from "@/application/testing/in-memory";
@@ -175,6 +176,54 @@ describe("Supabase repositories", () => {
     const events = await deps.repos.events.list(venue.id, [...otherIds, matchId]);
     expect(events).toHaveLength(1_050);
     expect(new Set(events.map((event) => event.id)).size).toBe(1_050);
+  });
+
+  it("stores a captain's score, the dispute and the manager's final score", async () => {
+    const venue = await createVenue("Balon Rezultati");
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    await saveCourts(deps, venue.id, ["Teren 1"]);
+    const league = await createLeague(deps, venue.id, {
+      name: "Liga A",
+      legs: 1,
+      startDate: "2026-12-07",
+    });
+    await importTeams(deps, venue.id, [
+      { team: "Liman Kings", league: "Liga A", captain: "Petar M.", phone: "064 123 4567" },
+      { team: "Grbavica 021", league: "Liga A", captain: "Ivan S.", phone: "063 555 1212" },
+    ]);
+    const teams = await deps.repos.teams.list(venue.id, { leagueId: league.id });
+    const tokenOf = (teamId: string) =>
+      captainLink(
+        deps,
+        teams.find((team) => team.id === teamId)!,
+      ).split("/k/")[1]!;
+    for (const team of teams) await saveAvailability(deps, tokenOf(team.id), ["2@19:00"]);
+    const page = await openRoundBoard(deps, venue.id, { leagueId: league.id });
+    if (page.kind !== "board") throw new Error(page.kind);
+    await approveAndSend(deps, venue.id, page.board.round.id);
+    const match = page.board.matches[0]!;
+
+    const after = depsFor(admin, new Date("2026-12-08T20:30:00Z"));
+    await reportMatchResult(after, tokenOf(match.homeTeamId), match.id, { home: 2, away: 1 });
+    await answerMatchResult(after, tokenOf(match.awayTeamId), match.id, false);
+    expect((await after.repos.matches.get(venue.id, match.id))?.result).toMatchObject({
+      home: 2,
+      away: 1,
+      status: "disputed",
+      by: "home",
+    });
+
+    await setMatchResult(after, venue.id, match.id, { home: 1, away: 1 });
+    const settled = (await after.repos.matches.get(venue.id, match.id))!.result!;
+    expect(settled).toMatchObject({ home: 1, away: 1, status: "confirmed", by: "manager" });
+    expect(Date.parse(settled.at)).toBe(Date.parse("2026-12-08T20:30:00Z"));
+    const events = await after.repos.events.list(venue.id, [match.id]);
+    expect(events.map((event) => event.type).slice(-3)).toEqual([
+      "result_reported",
+      "result_disputed",
+      "result_set",
+    ]);
+    expect(events.at(-3)?.payload).toMatchObject({ side: "home", home: 2, away: 1 });
   });
 
   it("refuses anonymous access", async () => {

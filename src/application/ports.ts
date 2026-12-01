@@ -1,4 +1,5 @@
 import type { Match, MatchEvent, Side } from "@/domain/matches/match";
+import type { MatchResult, ResultEvent } from "@/domain/matches/result";
 import type { NeutralMessage } from "@/domain/messaging/messages";
 import type { FreePlayer, SignupValue, WantedPosition } from "@/domain/players/free-player";
 import type { Legs } from "@/domain/scheduling/season";
@@ -60,6 +61,7 @@ export type MatchRecord = Match & {
   depositUsed: boolean;
   homePlayerId: string | null;
   awayPlayerId: string | null;
+  result: MatchResult | null;
 };
 
 export type NewMatch = Omit<MatchRecord, "id">;
@@ -95,7 +97,7 @@ export type CaptainEvent =
     }
   | { type: "free_player_found"; matchId: string; side: Side; playerId: string };
 
-export type HistoryEvent = MatchEvent | ManagerEvent | CaptainEvent;
+export type HistoryEvent = MatchEvent | ManagerEvent | CaptainEvent | ResultEvent;
 
 export type MatchEventRecord = {
   id: string;
