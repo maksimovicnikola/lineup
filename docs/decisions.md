@@ -2,6 +2,34 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-01 · Lični link kapitena na početnom ekranu
+
+- **„Aplikacija za kapitene“ iz briefa urađena je kao web aplikacija (PWA), bez prodavnice i bez push obaveštenja.** Lični link kapitena ima svoj manifest (`/k/[token]/manifest.webmanifest`), pa se dodaje na početni ekran i otvara bez trake pregledača, pravo na stranu ekipe. Push obaveštenja nisu rađena jer je jedini kanal za sada Viber. Alternativa: nativna aplikacija (prodavnice, dve platforme, održavanje), koju brief stavlja van MVP-a.
+- **Manifest je vezan za link:** `start_url` i `scope` su lični link, a ime je „LineUp · ekipa“. Kada menadžer zameni kapitena i link, stara ikonica otvara stranu „Link ne važi“, a manifest starog linka vraća 404. Odgovor se ne kešira (`private, no-store`), jer sadrži lični link.
+- **Link ka manifestu u `<head>` dodaje mala klijentska komponenta,** a ne `generateMetadata`: na dinamičkim stranama Next metadata zavisnu od tokena šalje naknadno u `<body>`, a Chrome manifest čita samo iz `<head>` (provereno na produkcijskom buildu; u dev režimu razlika se ne vidi). Oznake za iPhone ne zavise od tokena, pa su obična statička metadata.
+- **Početna strana kapitena objašnjava kako se link dodaje** (iPhone: Podeli, pa „Dodaj na početni ekran“; Android: meni, pa „Instaliraj aplikaciju“). Gde Chrome sam nudi instalaciju, to je jedno dugme. Objašnjenje se ne prikazuje kada je strana otvorena sa početnog ekrana.
+- **Ikone** (`icon.tsx` 192 i 512 px, `apple-icon.tsx` 180 px) nastaju pri buildu: „LU“ u limeti na tamnoj podlozi, nacrtano okvirima, bez fonta, unutar dela koji Android ne odseca. Pravi logo još ne postoji.
+- **Slobodni igrač (`/i/`) nije dobio manifest:** njegov link služi za retka podešavanja dana, a poruke mu stižu na Viber.
+
+## 2026-12-01 · Slobodni termini
+
+- **Marketplace termina iz briefa („kasnije“) urađen je bez rezervacije i plaćanja.** Balon objavljuje stranu `/slobodni/[slug]` bez prijave, sa slobodnim terminima za narednih 7 dana, a dogovor ide preko Vibera. Online plaćanje, plaćeno isticanje i provizija nisu rađeni, jer je plaćanje vlasnik proizvoda za sada isključio. Alternativa: rezervacija na samoj strani, koja traži naplatu ili kaparu i potvrdu balona u realnom vremenu.
+- **Slobodan termin je ligaški dan i sat iz Podešavanja koji ne drži nijedan meč (ni nacrt kola) i nije iznajmljen.** Sati van lige se ne objavljuju, jer LineUp ne zna kada balon radi van lige. Kasno otkazan meč oslobađa svoj termin, pa se on pojavljuje na strani.
+- **Strana se vidi tek kada je postavka završena i kada je menadžer uključi i upiše Viber broj balona** (`/termini`, deo „Javna strana“). Nepoznat balon i isključena strana izgledaju isto („Strana nije pronađena“), da se po linku ne vidi koji baloni postoje.
+- **„Piši na Viber“ kopira gotovu poruku sa danom i satom i otvara Viber chat sa brojem balona,** isto kao ostale poruke dok Viber bot ne bude odobren. Upit se ne beleži: posetilac nije prijavljen i ne zna se da li je poruku zaista poslao.
+- **Menadžer označava termin kao iznajmljen** (napomena do 80 znakova, npr. kome) i može da ga oslobodi. Iznajmljen termin nestaje sa javne strane, planer kola ga preskače, premeštanje meča u njega se odbija, a kapitenima se ne nudi kao novi termin. Na tabli kola piše „Iznajmljen“. Termin u kom je ligaški meč ne može da se iznajmi.
+- **Čuvanje:** dve kolone na `venues` (`public_slots`, `contact_phone`; uključena strana mora imati broj) i tabela `slot_rentals` (jedan zakup po terenu i terminu). RLS tabelu daje samo menadžerima balona, anonimni posetilac je ne čita, a javnu stranu sastavlja server.
+- **Demo:** lige iz seed-a popunjavaju celu nedelju, pa su slobodni samo termini koje je oslobodilo kasno otkazivanje; jedan od njih je iznajmljen.
+
+## 2026-12-01 · Samostalna registracija balona
+
+- **Registraciju je tražio vlasnik proizvoda, iako je brief stavlja van MVP-a.** Strana `/registracija` traži naziv balona, grad, e-poštu i lozinku (bar 8 znakova) i pravi nalog menadžera i balon, koji kreće od postavke (tereni, termini, lige, ekipe). Plaćanje, pretplata i odobravanje balona od strane LineUp tima nisu rađeni.
+- **Potvrda e-pošte je uključena** (lokalno u `supabase/config.jsonc`, na hostovanom Supabase-u podrazumevano): posle forme stiže link, koji vodi na `/auth/potvrda`, pa u postavku. Šablon `supabase/templates/potvrda.html` šalje `token_hash`, pa link radi na svakom uređaju. Sa podrazumevanim šablonom hostovanog Supabase-a link radi samo u pregledaču u kom je forma poslata (PKCE), a na drugom uređaju samo potvrđuje e-poštu i vodi na prijavu. Sa isključenom potvrdom menadžer odmah ulazi u postavku; kod radi u oba slučaja. Alternativa: bez potvrde (bilo ko bi mogao da otvori nalog na tuđu e-poštu).
+- **Balon nastaje pri registraciji, ne pri potvrdi:** podaci forme ne moraju da čekaju u metapodacima naloga, a postavka je odmah tu kada se link otvori. Ponovna registracija istom e-poštom pre potvrde šalje novi link i zadržava isti balon i njegovu javnu adresu, uz poslednji upisan naziv i grad. Nepotvrđeni nalozi i njihovi baloni se ne brišu sami; to je posao za kasnije, kada ih bude.
+- **Javna adresa balona (slug)** nastaje iz naziva (ćirilica i latinica bez kvačica, `balon-liman`), a zauzeta adresa dobija broj (`balon-liman-2`). Ne menja se kada se balon preimenuje, jer je već poslata slobodnim igračima.
+- **Ako balon ne može da se napravi, briše se i upravo napravljen nalog,** da menadžer može odmah ponovo da pokuša istom e-poštom. Balon i menadžer upisuju se servisnim ključem, jer novi nalog još nije član nijednog balona, pa ga RLS ne pušta da upiše balon.
+- **Zaštita od botova:** skriveno polje koje popunjavaju samo botovi (bot dobija isti odgovor kao čovek, ali se ništa ne pravi) i ograničenja broja zahteva Supabase Auth-a. Captcha nije dodata. Postojeća e-pošta dobija poruku „Nalog sa ovom e-poštom već postoji. Prijavite se.“: za B2B nalog je jasna poruka važnija od skrivanja koje adrese imaju nalog. Prijava nepotvrđenog naloga kaže da prvo treba potvrditi e-poštu; Supabase tu grešku vraća tek kada je lozinka tačna.
+
 ## 2026-12-01 · Rezultati i tabela
 
 - **Rezultat upisuje kapiten domaćina ili gosta, a druga ekipa ga potvrđuje** sa svog linka („Tačno“ / „Nije tačno“). Upis je moguć tek posle početka meča; početna strana linka nudi ga kada se meč završi, najviše sedam dana. Dok druga ekipa ne odgovori, ekipa koja je upisala može da ga ispravi. Alternativa: rezultat upisuje samo menadžer (još jedan posao baš za osobu koju rasterećujemo).
@@ -62,7 +90,7 @@ Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene al
 - **Ekrani kapitena i igrača su u tamnoj temi** (`data-theme="dark"`), sa `noindex` i `no-referrer`, jer je token u URL-u.
 - **Javne rute na srpskom:** `/k/<token>` kapiten, `/i/<token>` igrač, `/prijava/<slug>` prijava slobodnog igrača, `/ulaz` menadžer.
 - **Prijava slobodnog igrača** traži saglasnost da su broj, ocene i komentari vidljivi menadžeru i kapitenima; posle prijave igrač dobija svoj link. Odjava ga skida sa liste, a ne briše ocene.
-- **Novi menadžer** se otvara skriptom `pnpm manager:create` (samostalna registracija je isključena). Alternativa: admin ekran (nije u MVP opsegu).
+- **Novi menadžer** se otvara skriptom `pnpm manager:create` (samostalna registracija je isključena). Alternativa: admin ekran (nije u MVP opsegu). Registracija je kasnije dodata, vidi unos 2026-12-01.
 - **Demo podaci** (`pnpm db:seed`): balon sa 4 lige, 4 odigrana kola i tekućim kolom sa mešanim statusima, da se svaki ekran vidi sa realnim stanjem.
 - **CI pokreće i integracione testove** nad lokalnim Supabase stack-om (bez servisa koji nam ne trebaju), da RLS i repozitorijumi budu provereni na svakom PR-u.
 
@@ -83,7 +111,7 @@ Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene al
 - **Testovi:** Vitest; domen i use case-ovi sa in-memory repozitorijumima (TDD), komponente sa Testing Library u jsdom-u. Alternativa: Jest (sporiji, više konfiguracije).
 - **Prettier + `eslint-config-prettier`:** jedan format bez rasprave. Alternativa: samo ESLint stilska pravila.
 - **TypeScript:** `strict` plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`.
-- **Supabase CLI kao dev zavisnost** (`pnpm exec supabase`), lokalni stack preko Docker-a; samostalna registracija isključena (`enable_signup: false`), jer novi balon otvara administrator.
+- **Supabase CLI kao dev zavisnost** (`pnpm exec supabase`), lokalni stack preko Docker-a; samostalna registracija isključena (`enable_signup: false`), jer novi balon otvara administrator. Uključena je 2026-12-01 (samostalna registracija balona).
 - **Fontovi:** učitava ih Reflektor `bundle.css` (Google Fonts), da porodice imaju tačna imena iz tokena. Alternativa: `next/font` (menja ime porodice, pa tokeni ne bi radili bez izmene).
 - **CI:** GitHub Actions — lint, typecheck, format, test, build na svaki PR i push na `master`.
 - **Node 24** (`.nvmrc`), pnpm 10.

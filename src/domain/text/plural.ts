@@ -30,4 +30,6 @@ export const NOUN = {
   captain: ["kapiten", "kapitena", "kapitena"],
   round: ["kolo", "kola", "kola"],
   court: ["teren", "terena", "terena"],
+  freeCourt: ["slobodan teren", "slobodna terena", "slobodnih terena"],
+  freeSlot: ["slobodan termin", "slobodna termina", "slobodnih termina"],
 } as const satisfies Record<string, Forms>;

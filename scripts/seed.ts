@@ -17,6 +17,7 @@ import {
   recordPlayerContact,
   saveAvailability,
 } from "../src/application/captain";
+import { rentSlot, savePublicSlots, slotsPage } from "../src/application/free-slots";
 import { createLeague } from "../src/application/leagues";
 import { captainLink, playerLink, signupLink } from "../src/application/links";
 import { forwardProposal } from "../src/application/overview";
@@ -398,6 +399,15 @@ async function main() {
   // A captain in Liga A cleared the team's availability, so the next round shows a reminder.
   await deps.repos.teams.update(venueId, teams[1]!.id, { availability: [] });
 
+  // The leagues fill the week, so free slots are the ones a late cancellation left; one is rented.
+  await savePublicSlots(deps, venueId, { enabled: true, phone: "064 555 0101" });
+  const free = (await slotsPage(deps, venueId)).days
+    .flatMap((day) => day.cells)
+    .filter((cell) => cell.kind === "free");
+  if (free.length > 1) {
+    await rentSlot(deps, venueId, { slot: free[0]!.slot, note: "Rekreativci, Marko" });
+  }
+
   const someTeam = teams[0]!;
   console.log("\nDemo je spreman.");
   console.log(`Menadžer: ${deps.baseUrl}/ulaz  ·  ${MANAGER.email} / ${MANAGER.password}`);
@@ -408,7 +418,8 @@ async function main() {
     );
   }
   console.log(`Slobodan igrač: ${playerLink(deps, players[0]!)}`);
-  console.log(`Prijava igrača: ${signupLink(deps, "balon-liman")}\n`);
+  console.log(`Prijava igrača: ${signupLink(deps, "balon-liman")}`);
+  console.log(`Slobodni termini: ${deps.baseUrl}/slobodni/balon-liman\n`);
 }
 
 main().catch((error: unknown) => {

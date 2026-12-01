@@ -4,6 +4,7 @@ import {
   formatDateLong,
   formatDayMonthShort,
   isoWeekday,
+  onWeekday,
   weekdayGenitive,
   type LocalDateTime,
 } from "../time/calendar";
@@ -19,6 +20,7 @@ export type NeutralMessage = {
     | "availability_reminder"
     | "new_slot_proposal"
     | "player_request"
+    | "slot_inquiry"
     | "direct";
   recipient: { name: string; phone: PhoneNumber | null };
   title: string;
@@ -129,5 +131,21 @@ export function playerRequestMessage(input: {
     body:
       `Zdravo, ${input.recipient.name}! Ekipi ${input.teamName} fali ${role} za meč protiv ekipe ` +
       `${input.opponentName}, ${formatMessageSlot(input.slot)}. Da li možete?`,
+  };
+}
+
+/** Someone who saw a free slot on the venue's public page asks the venue for it. */
+export function slotInquiryMessage(input: {
+  recipient: NeutralMessage["recipient"];
+  slot: LocalDateTime;
+}): NeutralMessage {
+  const { date, time } = input.slot;
+  return {
+    kind: "slot_inquiry",
+    recipient: input.recipient,
+    title: "Slobodan termin",
+    body:
+      `Zdravo! Na vašoj strani slobodnih termina vidim termin ` +
+      `${onWeekday(isoWeekday(date))}, ${formatDayMonthShort(date)} u ${time}. Da li je još slobodan?`,
   };
 }

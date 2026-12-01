@@ -15,6 +15,7 @@ import type {
   RatingRecord,
   Repositories,
   Round,
+  SlotRental,
   Team,
   Venue,
 } from "../ports";
@@ -22,6 +23,7 @@ import type {
 /** In-memory adapters for use case tests. Same contract as the Supabase repositories. */
 class InMemoryDb {
   venues: Venue[] = [];
+  managers: { venueId: string; userId: string }[] = [];
   courts: Court[] = [];
   leagues: League[] = [];
   teams: Team[] = [];
@@ -31,6 +33,7 @@ class InMemoryDb {
   ratings: RatingRecord[] = [];
   events: MatchEventRecord[] = [];
   messages: MessageLogEntry[] = [];
+  rentals: SlotRental[] = [];
   private sequence = 0;
   private tick = 0;
   /** Set by the test context so stored timestamps follow the fake clock. */
@@ -66,6 +69,27 @@ function inMemoryRepositories(db: InMemoryDb): Repositories {
       },
       async bySlug(slug) {
         return copy(db.venues.find((venue) => venue.slug === slug) ?? null);
+      },
+      async managedBy(userId) {
+        const membership = db.managers.find((manager) => manager.userId === userId);
+        return copy(db.venues.find((venue) => venue.id === membership?.venueId) ?? null);
+      },
+      async create(input, managerId) {
+        if (db.venues.some((venue) => venue.slug === input.slug)) {
+          throw new Error("Balon sa tim nazivom se upravo prijavio. Pokušajte ponovo.");
+        }
+        const venue: Venue = {
+          ...input,
+          id: db.id("venue"),
+          settings: DEFAULT_SETTINGS,
+          settingsSavedAt: null,
+          setupCompleted: false,
+          publicSlots: false,
+          contactPhone: null,
+        };
+        db.venues.push(venue);
+        db.managers.push({ venueId: venue.id, userId: managerId });
+        return copy(venue);
       },
       async update(venueId, patch) {
         const index = db.venues.findIndex((venue) => venue.id === venueId);
@@ -326,6 +350,36 @@ function inMemoryRepositories(db: InMemoryDb): Repositories {
         });
       },
     },
+    rentals: {
+      async list(venueId, range) {
+        return copy(
+          db.rentals
+            .filter(
+              (rental) =>
+                rental.venueId === venueId && rental.date >= range.from && rental.date <= range.to,
+            )
+            .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)),
+        );
+      },
+      async create(venueId, input) {
+        const taken = db.rentals.some(
+          (rental) =>
+            rental.venueId === venueId &&
+            rental.date === input.date &&
+            rental.time === input.time &&
+            rental.courtId === input.courtId,
+        );
+        if (taken) throw new Error("Termin je već iznajmljen.");
+        const rental: SlotRental = { ...input, id: db.id("rental"), venueId };
+        db.rentals.push(rental);
+        return copy(rental);
+      },
+      async delete(venueId, rentalId) {
+        db.rentals = db.rentals.filter(
+          (rental) => !(rental.venueId === venueId && rental.id === rentalId),
+        );
+      },
+    },
   };
 }
 
@@ -375,13 +429,15 @@ export type TestContext = {
 export function createTestContext(now = new Date("2026-11-30T09:00:00Z")): TestContext {
   const db = new InMemoryDb();
   const venue: Venue = {
-    id: "venue-1",
+    id: db.id("venue"),
     name: "Balon Liman",
     city: "Novi Sad",
     slug: "balon-liman",
     settings: DEFAULT_SETTINGS,
     settingsSavedAt: "2026-11-01T10:00:00.000Z",
     setupCompleted: true,
+    publicSlots: false,
+    contactPhone: null,
   };
   db.venues.push(venue);
   const clock = new FixedClock(now);

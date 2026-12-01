@@ -38,6 +38,7 @@ export const config = {
     "/pregled/:path*",
     "/kolo/:path*",
     "/tabela/:path*",
+    "/termini/:path*",
     "/lige/:path*",
     "/ekipe/:path*",
     "/igraci/:path*",

@@ -9,6 +9,7 @@ import type {
   Player,
   RatingRecord,
   Round,
+  SlotRental,
   Team,
   Venue,
 } from "@/application/ports";
@@ -91,6 +92,17 @@ export const toVenue = (row: Tables<"venues">): Venue => ({
   settings: toSettings(row.settings),
   settingsSavedAt: row.settings_saved_at,
   setupCompleted: row.setup_completed,
+  publicSlots: row.public_slots,
+  contactPhone: row.contact_phone,
+});
+
+export const toRental = (row: Tables<"slot_rentals">): SlotRental => ({
+  id: row.id,
+  venueId: row.venue_id,
+  date: row.slot_date,
+  time: row.slot_time,
+  courtId: row.court_id,
+  note: row.note,
 });
 
 export const toCourt = (row: Tables<"courts">): Court => ({

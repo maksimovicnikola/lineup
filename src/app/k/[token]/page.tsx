@@ -8,6 +8,7 @@ import { RESULT_STANDS_AFTER_HOURS } from "@/domain/matches/result";
 import { formatDateLong } from "@/domain/time/calendar";
 import { ActionButton } from "@/ui/ActionButton";
 import { ButtonLink } from "@/ui/Button";
+import { InstallApp } from "@/ui/InstallApp";
 import { MatchCard, StatusDot } from "@/ui/MatchCard";
 import { Logo } from "@/ui/primitives";
 import { ScoreForm } from "@/ui/ScoreForm";
@@ -235,6 +236,7 @@ export default async function CaptainHomePage({ params }: PageProps<"/k/[token]"
             Tabela lige
           </Link>
         </nav>
+        <InstallApp />
         <p className="lu-phone__bottom lu-muted lu-center">
           Otkazivanje do {venue.settings.freeCancellationHours} h pre meča je bez troška.
         </p>

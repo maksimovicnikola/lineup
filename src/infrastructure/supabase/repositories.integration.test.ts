@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { confirmMatch, saveAvailability } from "@/application/captain";
+import { releaseSlot, rentSlot, savePublicSlots } from "@/application/free-slots";
 import { createLeague } from "@/application/leagues";
 import { captainLink } from "@/application/links";
 import { getOverview } from "@/application/overview";
 import type { Deps } from "@/application/ports";
+import { openVenue } from "@/application/registration";
 import { answerMatchResult, reportMatchResult, setMatchResult } from "@/application/results";
 import { approveAndSend, moveMatch, openRoundBoard } from "@/application/rounds";
 import { importTeams } from "@/application/teams";
@@ -224,6 +226,56 @@ describe("Supabase repositories", () => {
       "result_set",
     ]);
     expect(events.at(-3)?.payload).toMatchObject({ side: "home", home: 2, away: 1 });
+  });
+
+  it("opens a registered venue that only its new manager can see", async () => {
+    const email = `novi-${randomUUID().slice(0, 8)}@lineup.test`;
+    const { data: user, error } = await admin.auth.admin.createUser({
+      email,
+      password: "lozinka-za-test",
+      email_confirm: true,
+    });
+    if (error) throw error;
+    created.users.push(user.user.id);
+
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    const suffix = randomUUID().slice(0, 8);
+    const name = `Balon ${suffix}`;
+    const venue = await openVenue(deps, user.user.id, { name, city: "Novi Sad" });
+    created.venues.push(venue.id);
+    expect(venue).toMatchObject({ name, slug: `balon-${suffix}`, setupCompleted: false });
+    expect((await openVenue(deps, user.user.id, { name, city: "Beograd" })).id).toBe(venue.id);
+
+    const client = createClient<Database>(url, publishable, noSession);
+    await client.auth.signInWithPassword({ email, password: "lozinka-za-test" });
+    const own = await client.from("venues").select("id, city");
+    expect(own.data).toEqual([{ id: venue.id, city: "Beograd" }]);
+    expect((await supabaseRepositories(client).venues.managedBy(user.user.id))?.id).toBe(venue.id);
+  });
+
+  it("keeps rented slots per venue and away from anonymous visitors", async () => {
+    const venue = await createVenue("Balon Termini");
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    const [court] = await saveCourts(deps, venue.id, ["Teren 1"]);
+    await savePublicSlots(deps, venue.id, { enabled: true, phone: "064 111 2233" });
+    expect(await deps.repos.venues.get(venue.id)).toMatchObject({
+      publicSlots: true,
+      contactPhone: "+381641112233",
+    });
+
+    const slot = { date: "2026-12-01", time: "19:00", courtId: court!.id };
+    const rental = await rentSlot(deps, venue.id, { slot, note: "Marko" });
+    await expect(rentSlot(deps, venue.id, { slot, note: "" })).rejects.toThrow(
+      "Termin je već iznajmljen.",
+    );
+    const week = { from: "2026-11-30", to: "2026-12-06" };
+    expect(await deps.repos.rentals.list(venue.id, week)).toEqual([rental]);
+
+    const anon = createClient<Database>(url, publishable, noSession);
+    expect((await anon.from("slot_rentals").select("id")).data ?? []).toEqual([]);
+
+    await releaseSlot(deps, venue.id, rental.id);
+    expect(await deps.repos.rentals.list(venue.id, week)).toEqual([]);
   });
 
   it("refuses anonymous access", async () => {

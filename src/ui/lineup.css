@@ -33,6 +33,10 @@
 .lu-block {
   display: block;
 }
+/* Long links wrap anywhere instead of widening the card. */
+.lu-break {
+  overflow-wrap: anywhere;
+}
 .lu-grow {
   flex: 1;
 }
@@ -1024,6 +1028,22 @@ a.rf-item__action {
   align-items: center;
   text-decoration: none;
 }
+/* Opened from the home screen already: nothing left to explain. */
+@media (display-mode: standalone) {
+  .lu-install {
+    display: none;
+  }
+}
+/* The copy note goes under the whole row, so it never squeezes the time beside the button. */
+.rf-item.lu-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+}
+.lu-slot > .lu-toast,
+.lu-slot > .lu-error {
+  grid-column: 1 / -1;
+}
 @media (pointer: coarse) {
   .rf-item__action,
   .lu-link-button {
@@ -1037,6 +1057,14 @@ a.rf-item__action {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* Spam trap: out of sight and out of the tab order, for people and screen readers alike. */
+.lu-honeypot {
+  position: absolute;
+  left: -100vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .lu-qr img {
   width: 100%;

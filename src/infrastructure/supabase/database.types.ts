@@ -267,6 +267,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"slot_rentals": {
+                  Row: {
+                    "court_id": string,"created_at": string,"id": string,"note": string,"slot_date": string,"slot_time": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "court_id": string,"created_at"?: string,"id"?: string,"note"?: string,"slot_date": string,"slot_time": string,"venue_id": string
+                  }
+                  Update: {
+                    "court_id"?: string,"created_at"?: string,"id"?: string,"note"?: string,"slot_date"?: string,"slot_time"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "slot_rentals_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "slot_rentals_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"teams": {
                   Row: {
                     "availability": (string)[],"availability_updated_at": string | null,"captain_name": string,"captain_phone": string,"created_at": string,"id": string,"league_id": string,"link_version": number,"name": string,"seq": number,"venue_id": string
@@ -315,14 +341,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "city": string,"created_at": string,"id": string,"name": string,"settings": NonNullable<Json>,"settings_saved_at": string | null,"setup_completed": boolean,"slug": string
+                    "city": string,"contact_phone": string | null,"created_at": string,"id": string,"name": string,"public_slots": boolean,"settings": NonNullable<Json>,"settings_saved_at": string | null,"setup_completed": boolean,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string,"created_at"?: string,"id"?: string,"name": string,"settings"?: NonNullable<Json>,"settings_saved_at"?: string | null,"setup_completed"?: boolean,"slug": string
+                    "city"?: string,"contact_phone"?: string | null,"created_at"?: string,"id"?: string,"name": string,"public_slots"?: boolean,"settings"?: NonNullable<Json>,"settings_saved_at"?: string | null,"setup_completed"?: boolean,"slug": string
                   }
                   Update: {
-                    "city"?: string,"created_at"?: string,"id"?: string,"name"?: string,"settings"?: NonNullable<Json>,"settings_saved_at"?: string | null,"setup_completed"?: boolean,"slug"?: string
+                    "city"?: string,"contact_phone"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"public_slots"?: boolean,"settings"?: NonNullable<Json>,"settings_saved_at"?: string | null,"setup_completed"?: boolean,"slug"?: string
                   }
                   Relationships: [
                     

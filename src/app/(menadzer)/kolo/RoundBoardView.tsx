@@ -38,6 +38,9 @@ function Cell({
   if (cell.kind === "other_league") {
     return <div className="lu-cell">{cell.leagueName}</div>;
   }
+  if (cell.kind === "rented") {
+    return <div className="lu-cell">{cell.note ? `Iznajmljen · ${cell.note}` : "Iznajmljen"}</div>;
+  }
   if (cell.kind === "free") {
     return targeting ? (
       <button

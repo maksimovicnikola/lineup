@@ -155,6 +155,12 @@ export async function captainHome(deps: Deps, token: string) {
   };
 }
 
+/** What the captain's personal link is called once it is added to the home screen. */
+export async function captainApp(deps: Deps, token: string) {
+  const { team, venue } = await resolveCaptain(deps, token);
+  return { teamName: team.name, venueName: venue.name };
+}
+
 function applyAsCaptain(deps: Deps, match: MatchRecord, side: Side, change: MatchChange) {
   return saveChange(deps, match, change, { actor: side, channel: "link" });
 }
@@ -165,16 +171,18 @@ export async function confirmMatch(deps: Deps, token: string, matchId: string) {
 }
 
 async function slotOptions(deps: Deps, session: CaptainSession, match: MatchRecord, round: Round) {
-  const [opponent, week] = await Promise.all([
+  const weekRange = { from: round.weekStart, to: addDays(round.weekStart, 6) };
+  const [opponent, week, rentals] = await Promise.all([
     loadTeam(deps, session.venue.id, opponentId(match, session.team.id)),
-    deps.repos.matches.list(session.venue.id, {
-      from: round.weekStart,
-      to: addDays(round.weekStart, 6),
-    }),
+    deps.repos.matches.list(session.venue.id, weekRange),
+    deps.repos.rentals.list(session.venue.id, weekRange),
   ]);
-  const occupied = week
-    .filter((other) => other.id !== match.id && holdsSlot(other.status))
-    .flatMap((other) => (other.slot ? [other.slot] : []));
+  const occupied = [
+    ...week
+      .filter((other) => other.id !== match.id && holdsSlot(other.status))
+      .flatMap((other) => (other.slot ? [other.slot] : [])),
+    ...rentals,
+  ];
   const availability = new Map([
     [session.team.id, new Set(session.team.availability)],
     [opponent.id, new Set(opponent.availability)],

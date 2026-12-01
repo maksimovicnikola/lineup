@@ -19,9 +19,18 @@ pnpm db:seed             # demo balon „Balon Liman“ sa 4 lige i tekućim kol
 pnpm dev                 # http://localhost:3000
 ```
 
-Demo menadžer posle `pnpm db:seed`: `menadzer@lineup.test` / `lineup-demo-2026`. Seed ispisuje i primer linkova za kapitena i slobodnog igrača.
+Demo menadžer posle `pnpm db:seed`: `menadzer@lineup.test` / `lineup-demo-2026`. Seed ispisuje i primer linkova za kapitena i slobodnog igrača, i adresu javne strane slobodnih termina.
 
-Novi balon sa praznom postavkom: `pnpm manager:create <email> <lozinka> "<naziv balona>" <slug>`.
+Novi balon sa praznom postavkom: `pnpm manager:create <email> <lozinka> "<naziv balona>" <slug>`, ili registracijom na `/registracija`. Lokalno link za potvrdu e-pošte stiže u Mailpit (http://127.0.0.1:55324).
+
+## Registracija balona na hostovanom Supabase-u
+
+Lokalni Supabase je podešen u `supabase/config.jsonc`. Na hostovanom projektu, pre nego što se registracija otvori balonima:
+
+- **Authentication → Sign In / Providers:** uključiti „Allow new users to sign up“, e-poštu kao način prijave i „Confirm email“; minimalna dužina lozinke 8.
+- **Authentication → URL Configuration:** Site URL je `APP_URL`, a u Redirect URLs ide `APP_URL/auth/potvrda`.
+- **Authentication → Emails:** šablon „Confirm signup“ zameniti sadržajem `supabase/templates/potvrda.html` (naslov „Potvrdite e-poštu za LineUp“). Link iz tog šablona radi na svakom uređaju; podrazumevani Supabase link prijavljuje menadžera samo u pregledaču u kom je poslao formu.
+- **SMTP:** ugrađeni Supabase pošiljalac šalje samo na adrese članova tima projekta i malo poruka na sat, pa za prave balone treba podesiti svoj SMTP (Authentication → Emails → SMTP Settings).
 
 ## Provere
 
@@ -39,16 +48,16 @@ CI (GitHub Actions) pokreće sve navedeno na svaki PR.
 
 ## Struktura
 
-| Putanja                       | Šta je                                                                                                               |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/domain/`                 | Čist domen: parovi, dodela termina, pravila meča, poruke                                                             |
-| `src/application/`            | Use case-ovi i portovi (repozitorijumi, kanal, linkovi, sat)                                                         |
-| `src/infrastructure/`         | Supabase, Excel, Viber, HMAC linkovi                                                                                 |
-| `src/server/`                 | Composition root, sesija menadžera i pomoćnici za server akcije (samo server)                                        |
-| `src/ui/`                     | Reflektor React komponente                                                                                           |
-| `src/app/`                    | Rute: menadžer (akcije u `_actions/`, deljene komponente u `_components/`), `/k/` kapiten, `/i/` i `/prijava/` igrač |
-| `supabase/`                   | Konfiguracija i migracije                                                                                            |
-| `scripts/`                    | Seed i otvaranje novog menadžera                                                                                     |
-| `docs/`                       | Product brief, UX mapa i dnevnik odluka (`docs/decisions.md`)                                                        |
-| `design/`                     | Reflektor dizajn sistem i wireframe-ovi                                                                              |
-| `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor)                                                                             |
+| Putanja                       | Šta je                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain/`                 | Čist domen: parovi, dodela termina, pravila meča, poruke                                                                                                                              |
+| `src/application/`            | Use case-ovi i portovi (repozitorijumi, kanal, linkovi, sat)                                                                                                                          |
+| `src/infrastructure/`         | Supabase, Excel, Viber, HMAC linkovi                                                                                                                                                  |
+| `src/server/`                 | Composition root, sesija menadžera i pomoćnici za server akcije (samo server)                                                                                                         |
+| `src/ui/`                     | Reflektor React komponente                                                                                                                                                            |
+| `src/app/`                    | Rute: menadžer (akcije u `_actions/`, deljene komponente u `_components/`), `/registracija` novi balon, `/k/` kapiten, `/i/` i `/prijava/` igrač, `/slobodni/` javni slobodni termini |
+| `supabase/`                   | Konfiguracija i migracije                                                                                                                                                             |
+| `scripts/`                    | Seed i otvaranje novog menadžera                                                                                                                                                      |
+| `docs/`                       | Product brief, UX mapa, opis svih funkcionalnosti (`docs/funkcionalnosti.md`) i dnevnik odluka (`docs/decisions.md`)                                                                  |
+| `design/`                     | Reflektor dizajn sistem i wireframe-ovi                                                                                                                                               |
+| `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor)                                                                                                                                              |
