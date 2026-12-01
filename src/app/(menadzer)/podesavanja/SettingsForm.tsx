@@ -111,6 +111,16 @@ export function SettingsForm({
             required
           />
           <TextField
+            label="Drugi rok (sati posle roka za potvrdu)"
+            name="escalationHours"
+            type="number"
+            min={1}
+            max={72}
+            defaultValue={settings.escalationHours}
+            help="Meč koji ni tada nije potvrđen dolazi vama na odluku."
+            required
+          />
+          <TextField
             label="Otkazivanje bez troška (sati pre meča)"
             name="freeCancellationHours"
             type="number"

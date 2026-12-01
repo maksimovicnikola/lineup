@@ -254,6 +254,10 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* Beside a long title the title wraps, not the button label. */
+.lu-spread .rf-btn {
+  white-space: nowrap;
+}
 
 /* KPI tiles */
 .lu-kpis {
@@ -1016,4 +1020,21 @@ a.rf-item__action {
   margin: 0;
   padding: 0;
   max-width: none;
+}
+
+/* Match history: a timeline, oldest first */
+.lu-history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.lu-history li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: var(--text-label);
 }

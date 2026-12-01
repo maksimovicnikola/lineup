@@ -145,6 +145,38 @@ describe("Supabase repositories", () => {
     expect(await repos.venues.get(other.id)).toBeNull();
   });
 
+  it("reads past the 1000-row limit and splits long id lists", async () => {
+    const venue = await createVenue("Balon Stranice");
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    await saveCourts(deps, venue.id, ["Teren 1"]);
+    const league = await createLeague(deps, venue.id, {
+      name: "Liga A",
+      legs: 1,
+      startDate: "2026-12-07",
+    });
+    await importTeams(deps, venue.id, [
+      { team: "Liman Kings", league: "Liga A", captain: "Petar M.", phone: "064 123 4567" },
+      { team: "Grbavica 021", league: "Liga A", captain: "Ivan S.", phone: "063 555 1212" },
+    ]);
+    const page = await openRoundBoard(deps, venue.id, { leagueId: league.id });
+    if (page.kind !== "board") throw new Error(page.kind);
+    const matchId = page.board.matches[0]!.id;
+    await deps.repos.events.append(
+      venue.id,
+      Array.from({ length: 1_050 }, () => ({
+        actor: "manager" as const,
+        event: { type: "proposal_forwarded" as const, matchId },
+        channel: "app",
+        at: new Date(),
+      })),
+    );
+
+    const otherIds = Array.from({ length: 150 }, () => randomUUID());
+    const events = await deps.repos.events.list(venue.id, [...otherIds, matchId]);
+    expect(events).toHaveLength(1_050);
+    expect(new Set(events.map((event) => event.id)).size).toBe(1_050);
+  });
+
   it("refuses anonymous access", async () => {
     await createVenue("Javni test");
     const anon = createClient<Database>(url, publishable, noSession);

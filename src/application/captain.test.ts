@@ -1,6 +1,7 @@
 import { availabilityKey } from "@/domain/scheduling/slots";
 import {
   alternativesFor,
+  availabilityFor,
   cancelLateMatch,
   captainHome,
   confirmMatch,
@@ -9,6 +10,7 @@ import {
   noneFits,
   proposeSlot,
   ratePlayer,
+  recordPlayerContact,
   saveAvailability,
   teamSchedule,
 } from "./captain";
@@ -48,9 +50,14 @@ describe("captain link", () => {
       opponentConfirmed: true,
       confirmed: false,
       status: "pending",
-      deadline: "ponedeljka, 7. dec u 20:00",
+      deadline: "Potvrdite do ponedeljka, 7. dec u 20:00",
       courtName: expect.stringMatching(/^Teren \d$/),
     });
+
+    ctx.clock.set(new Date("2026-12-07T19:30:00Z"));
+    expect((await captainHome(ctx.deps, homeToken)).next?.deadline).toBe(
+      "Rok za potvrdu je prošao, potvrdite što pre",
+    );
   });
 
   it("confirms the match when both captains accept and records history", async () => {
@@ -122,6 +129,17 @@ describe("captain link", () => {
     expect(ctx.db.matches[0]).toMatchObject({ status: "late_cancelled", cancelledBy: "home" });
   });
 
+  it("sends a captain who never entered availability to the availability screen first", async () => {
+    const { ctx, home, homeToken } = await sentRound();
+    await ctx.deps.repos.teams.update(ctx.venue.id, home.id, { availabilityUpdatedAt: null });
+    expect((await captainHome(ctx.deps, homeToken)).availabilityEntered).toBe(false);
+    expect((await availabilityFor(ctx.deps, homeToken)).firstTime).toBe(true);
+
+    await saveAvailability(ctx.deps, homeToken, [availabilityKey(2, "19:00")]);
+    expect((await captainHome(ctx.deps, homeToken)).availabilityEntered).toBe(true);
+    expect((await availabilityFor(ctx.deps, homeToken)).firstTime).toBe(false);
+  });
+
   it("saves availability limited to the venue grid", async () => {
     const { ctx, home, homeToken } = await sentRound();
     await saveAvailability(ctx.deps, homeToken, [
@@ -157,6 +175,36 @@ describe("captain link", () => {
 
     await markPlayerFound(ctx.deps, homeToken, match.id, keeper.id);
     expect(ctx.db.matches[0]!.homePlayerId).toBe(keeper.id);
+  });
+
+  it("records whom the captain wrote to, logs the request and records the player found", async () => {
+    const { ctx, match, homeToken } = await sentRound(() => [availabilityKey(2, "19:00")]);
+    const keeper = await ctx.deps.repos.players.create(ctx.venue.id, {
+      name: "Marko J.",
+      phone: "+381641111111",
+      position: "goalkeeper",
+      weekdays: [2],
+    });
+
+    await recordPlayerContact(ctx.deps, homeToken, match.id, keeper.id, "goalkeeper");
+    expect(ctx.db.messages.at(-1)).toMatchObject({
+      kind: "player_request",
+      recipientName: "Marko J.",
+      recipientPhone: "+381641111111",
+      matchId: match.id,
+    });
+    expect(ctx.db.events.at(-1)).toMatchObject({
+      actor: "home",
+      type: "free_player_contacted",
+      payload: { side: "home", playerId: keeper.id, position: "goalkeeper" },
+    });
+
+    await markPlayerFound(ctx.deps, homeToken, match.id, keeper.id);
+    expect(ctx.db.events.at(-1)).toMatchObject({
+      actor: "home",
+      type: "free_player_found",
+      payload: { side: "home", playerId: keeper.id },
+    });
   });
 
   it("lets a captain rate the free player once after the match", async () => {

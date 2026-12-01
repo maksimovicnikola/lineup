@@ -12,6 +12,22 @@ describe("venue settings", () => {
     expect(deadlines.confirmDeadline).toEqual({ date: "2026-12-07", time: "20:00" });
   });
 
+  it("puts the second deadline the set number of hours after the confirmation deadline", () => {
+    const deadlines = roundDeadlines("2026-12-07", DEFAULT_SETTINGS);
+    expect(deadlines.escalateAt.toISOString()).toBe("2026-12-08T07:00:00.000Z");
+    expect(deadlines.escalateDeadline).toEqual({ date: "2026-12-08", time: "08:00" });
+    expect(deadlines.lockDeadline).toEqual({ date: "2026-11-30", time: "00:00" });
+  });
+
+  it("requires the second deadline between 1 and 72 hours and before the first match", () => {
+    expect(validateSettings({ ...DEFAULT_SETTINGS, escalationHours: 0 })).toContain(
+      "Drugi rok mora biti 1 do 72 sata posle roka za potvrdu.",
+    );
+    expect(validateSettings({ ...DEFAULT_SETTINGS, escalationHours: 24 })).toContain(
+      "Drugi rok mora biti pre prvog meča u kolu.",
+    );
+  });
+
   it("requires at least 48 hours between the lock and the first match", () => {
     const errors = validateSettings({
       ...DEFAULT_SETTINGS,

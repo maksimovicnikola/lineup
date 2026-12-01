@@ -7,6 +7,7 @@ import { ButtonLink } from "@/ui/Button";
 import { ChannelAction } from "@/ui/ChannelButton";
 import { Kpi, List, ListItem, PageHeader, StatusBadge, type BadgeKind } from "@/ui/primitives";
 import {
+  confirmForTeamsAction,
   forwardProposalAction,
   markDepositUsedAction,
   remindAllAction,
@@ -20,6 +21,7 @@ const BADGE: Record<OverviewAction["kind"], BadgeKind> = {
   needs_decision: "decide",
   new_slot_proposal: "decide",
   late_cancellation: "late",
+  overdue: "late",
 };
 
 function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel: string }) {
@@ -60,6 +62,19 @@ function ActionCard({ item, channelLabel }: { item: OverviewAction; channelLabel
           <>
             <ButtonLink href={kolo} variant="strong">
               Postavi termin ručno
+            </ButtonLink>
+            <ActionButton action={postponeAction.bind(null, item.matchId)} variant="secondary">
+              Prebaci u sledeće kolo
+            </ActionButton>
+          </>
+        )}
+        {item.kind === "overdue" && (
+          <>
+            <ActionButton action={confirmForTeamsAction.bind(null, item.matchId)} variant="strong">
+              {item.confirmLabel}
+            </ActionButton>
+            <ButtonLink href={kolo} variant="secondary">
+              Postavi drugi termin
             </ButtonLink>
             <ActionButton action={postponeAction.bind(null, item.matchId)} variant="secondary">
               Prebaci u sledeće kolo
@@ -122,7 +137,11 @@ export default async function OverviewPage() {
               Čeka potvrdu{overview.deadlineLabel ? ` · ${overview.deadlineLabel}` : ""}
             </h2>
             {overview.waiting.length > 0 && (
-              <ChannelAction action={remindAllAction} label="Podseti sve" variant="secondary" />
+              <ChannelAction
+                action={remindAllAction}
+                label="Podseti sve"
+                variant={overview.reminderDue ? "strong" : "secondary"}
+              />
             )}
           </div>
           {overview.waiting.length === 0 ? (
@@ -147,6 +166,27 @@ export default async function OverviewPage() {
           )}
         </section>
       </div>
+      {overview.searching.length > 0 && (
+        <section className="lu-stack" aria-labelledby="igrac">
+          <h2 id="igrac" className="lu-section-title">
+            Traži se igrač
+          </h2>
+          <List label="Ekipe koje traže slobodnog igrača">
+            {overview.searching.map((row) => (
+              <ListItem
+                key={`${row.matchId}-${row.teamId}`}
+                title={row.title}
+                meta={`${row.detail} · pisali: ${row.contacted.join(", ")}`}
+                action={
+                  <ButtonLink href="/igraci" variant="item">
+                    Slobodni igrači
+                  </ButtonLink>
+                }
+              />
+            ))}
+          </List>
+        </section>
+      )}
     </>
   );
 }

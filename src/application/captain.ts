@@ -37,6 +37,7 @@ import { roundDeadlines, type VenueSettings } from "@/domain/venue/venue-setting
 import { AppError, NotFoundError, requireFound } from "./errors";
 import {
   courtName,
+  freePlayerOf,
   loadMatch,
   loadPlayer,
   loadRound,
@@ -44,9 +45,10 @@ import {
   messageSlot,
   nameMap,
 } from "./lookups";
-import { saveChange } from "./match-changes";
+import { recordEvents, saveChange } from "./match-changes";
+import { prepareMessage } from "./messaging";
 import { withTeamNames } from "./players";
-import type { Court, Deps, League, MatchRecord, Round, Team, Venue } from "./ports";
+import type { Court, Deps, League, MatchRecord, Player, Round, Team, Venue } from "./ports";
 
 type CaptainSession = { team: Team; venue: Venue; league: League; courts: Court[] };
 
@@ -115,6 +117,7 @@ export type CaptainMatchView = {
   proposedSlot: SlotRef | null;
   proposedCourtName: string | null;
   proposedByMe: boolean;
+  /** What the captain should do by when, e.g. "Potvrdite do ponedeljka, 7. dec u 20:00". */
   deadline: string;
   policy: CancellationPolicy;
 };
@@ -128,6 +131,7 @@ function toView(
 ): CaptainMatchView {
   const side = sideOf(match, session.team.id);
   const { settings } = session.venue;
+  const deadlines = roundDeadlines(round.weekStart, settings);
   return {
     id: match.id,
     roundNumber: round.number,
@@ -142,7 +146,10 @@ function toView(
     proposedSlot: match.proposedSlot,
     proposedCourtName: match.proposedSlot ? courtName(session.courts, match.proposedSlot) : null,
     proposedByMe: match.proposedBy === side,
-    deadline: formatDeadline(roundDeadlines(round.weekStart, settings).confirmDeadline),
+    deadline:
+      deps.clock.now() < deadlines.confirmBy
+        ? `Potvrdite do ${formatDeadline(deadlines.confirmDeadline)}`
+        : "Rok za potvrdu je prošao, potvrdite što pre",
     policy: cancellationPolicy(match, deps.clock.now(), settings.freeCancellationHours),
   };
 }
@@ -162,6 +169,8 @@ export async function captainHome(deps: Deps, token: string) {
     team: session.team,
     league: session.league,
     venue: session.venue,
+    /** False until the captain saves availability once; the first visit starts there. */
+    availabilityEntered: session.team.availabilityUpdatedAt !== null,
     next: next ? toView(deps, session, next.match, next.round, names) : null,
   };
 }
@@ -268,6 +277,7 @@ export async function availabilityFor(deps: Deps, token: string) {
     grid: availabilityGrid(settings),
     selected: session.team.availability,
     lock: { weekday: settings.lockWeekday, time: settings.lockTime },
+    firstTime: session.team.availabilityUpdatedAt === null,
   };
 }
 
@@ -307,13 +317,7 @@ export async function freePlayersFor(
     players: playersForMatch(players, slot.date, position)
       .map((player) => {
         const summary = ratingSummary(rated.filter((rating) => rating.playerId === player.id));
-        const message = playerRequestMessage({
-          recipient: { name: player.name, phone: player.phone },
-          teamName: session.team.name,
-          opponentName: view.opponentName,
-          slot: messageSlot(session.courts, slot),
-          position,
-        });
+        const message = playerRequest(session, slot, view.opponentName, player, position);
         return {
           id: player.id,
           name: player.name,
@@ -328,8 +332,45 @@ export async function freePlayersFor(
   };
 }
 
-function playerOf(match: MatchRecord, side: Side): string | null {
-  return side === "home" ? match.homePlayerId : match.awayPlayerId;
+function playerRequest(
+  session: CaptainSession,
+  slot: SlotRef,
+  opponentName: string,
+  player: Pick<Player, "name" | "phone">,
+  position: WantedPosition,
+) {
+  return playerRequestMessage({
+    recipient: { name: player.name, phone: player.phone },
+    teamName: session.team.name,
+    opponentName,
+    slot: messageSlot(session.courts, slot),
+    position,
+  });
+}
+
+/** The captain wrote to a free player: the request is logged and the manager sees the search. */
+export async function recordPlayerContact(
+  deps: Deps,
+  token: string,
+  matchId: string,
+  playerId: string,
+  position: WantedPosition,
+) {
+  const { session, match, side } = await loadCaptainMatch(deps, token, matchId);
+  if (!match.slot) throw new AppError("Meč još nema termin.");
+  const [player, names] = await Promise.all([
+    loadPlayer(deps, session.venue.id, playerId),
+    leagueTeamNames(deps, session),
+  ]);
+  const opponentName = names.get(opponentId(match, session.team.id)) ?? "—";
+  const message = playerRequest(session, match.slot, opponentName, player, position);
+  await prepareMessage(deps, session.venue.id, message, match.id);
+  await recordEvents(
+    deps,
+    session.venue.id,
+    [{ type: "free_player_contacted", matchId: match.id, side, playerId, position }],
+    { actor: side, channel: deps.channel.channel },
+  );
 }
 
 export async function markPlayerFound(
@@ -341,7 +382,12 @@ export async function markPlayerFound(
   const { session, match, side } = await loadCaptainMatch(deps, token, matchId);
   await loadPlayer(deps, session.venue.id, playerId);
   const patch = side === "home" ? { homePlayerId: playerId } : { awayPlayerId: playerId };
-  return deps.repos.matches.save({ ...match, ...patch });
+  return saveChange(
+    deps,
+    match,
+    { match: patch, events: [{ type: "free_player_found", matchId: match.id, side, playerId }] },
+    { actor: side, channel: "link" },
+  );
 }
 
 export async function ratePlayer(
@@ -352,7 +398,7 @@ export async function ratePlayer(
   comment: string,
 ) {
   const { session, match, side } = await loadCaptainMatch(deps, token, matchId);
-  const playerId = playerOf(match, side);
+  const playerId = freePlayerOf(match, side);
   if (!playerId) throw new AppError("Za ovaj meč nije zabeležen slobodan igrač.");
   if (!hasEnded(match, session.venue.settings, deps.clock.now())) {
     throw new AppError("Ocena je moguća posle meča.");
@@ -370,7 +416,7 @@ export async function ratePlayer(
 
 export async function ratingTarget(deps: Deps, token: string, matchId: string) {
   const { session, match, side, round } = await loadCaptainMatch(deps, token, matchId);
-  const playerId = playerOf(match, side);
+  const playerId = freePlayerOf(match, side);
   if (!playerId) throw new AppError("Za ovaj meč nije zabeležen slobodan igrač.");
   const [player, names] = await Promise.all([
     loadPlayer(deps, session.venue.id, playerId),
@@ -420,7 +466,7 @@ export async function teamSchedule(deps: Deps, token: string) {
     if (!hasEnded(match, session.venue.settings, now)) {
       upcoming.push({ match: view, toRate: null });
     } else if (PLAYED.includes(match.status)) {
-      const playerId = playerOf(match, view.side);
+      const playerId = freePlayerOf(match, view.side);
       const player = players.find((candidate) => candidate.id === playerId);
       const rated = ratings.some((rating) => rating.matchId === match.id);
       played.unshift({

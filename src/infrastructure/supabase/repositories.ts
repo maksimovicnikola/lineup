@@ -25,7 +25,7 @@ import {
   toTeam,
   toVenue,
 } from "./mappers";
-import { check, optional, required } from "./results";
+import { allPages, check, chunks, optional, required } from "./results";
 
 function venues(db: LineupClient): VenueRepository {
   return {
@@ -224,26 +224,31 @@ function rounds(db: LineupClient): RoundRepository {
       );
       return toRound(row);
     },
+    async delete(venueId, roundId) {
+      check(await db.from("rounds").delete().eq("venue_id", venueId).eq("id", roundId));
+    },
   };
 }
 
 function matches(db: LineupClient): MatchRepository {
   return {
     async list(venueId, filter) {
-      let query = db.from("matches").select().eq("venue_id", venueId);
-      if (filter.roundId) query = query.eq("round_id", filter.roundId);
-      if (filter.leagueId) query = query.eq("league_id", filter.leagueId);
-      if (filter.teamId) {
-        query = query.or(`home_team_id.eq.${filter.teamId},away_team_id.eq.${filter.teamId}`);
-      }
-      if (filter.from) query = query.gte("slot_date", filter.from);
-      if (filter.to) query = query.lte("slot_date", filter.to);
-      const rows = required(
-        await query
+      const rows = await allPages((from, to) => {
+        let query = db.from("matches").select().eq("venue_id", venueId);
+        if (filter.roundId) query = query.eq("round_id", filter.roundId);
+        if (filter.leagueId) query = query.eq("league_id", filter.leagueId);
+        if (filter.teamId) {
+          query = query.or(`home_team_id.eq.${filter.teamId},away_team_id.eq.${filter.teamId}`);
+        }
+        if (filter.from) query = query.gte("slot_date", filter.from);
+        if (filter.to) query = query.lte("slot_date", filter.to);
+        return query
           .order("slot_date", { nullsFirst: false })
           .order("slot_time", { nullsFirst: false })
-          .order("created_at"),
-      );
+          .order("created_at")
+          .order("id")
+          .range(from, to);
+      });
       return rows.map(toMatch);
     },
     async get(venueId, matchId) {
@@ -347,10 +352,13 @@ function players(db: LineupClient): PlayerRepository {
 function ratings(db: LineupClient): RatingRepository {
   return {
     async list(venueId, filter) {
-      let query = db.from("ratings").select().eq("venue_id", venueId);
-      if (filter?.playerId) query = query.eq("player_id", filter.playerId);
-      if (filter?.teamId) query = query.eq("team_id", filter.teamId);
-      return required(await query.order("created_at")).map(toRating);
+      const rows = await allPages((from, to) => {
+        let query = db.from("ratings").select().eq("venue_id", venueId);
+        if (filter?.playerId) query = query.eq("player_id", filter.playerId);
+        if (filter?.teamId) query = query.eq("team_id", filter.teamId);
+        return query.order("created_at").order("id").range(from, to);
+      });
+      return rows.map(toRating);
     },
     async create(venueId, rating) {
       const row = required(
@@ -390,22 +398,31 @@ function events(db: LineupClient): MatchEventRepository {
               type,
               payload,
               channel: entry.channel,
+              created_at: entry.at.toISOString(),
             };
           }),
         ),
       );
     },
     async list(venueId, matchIds) {
-      if (matchIds.length === 0) return [];
-      const rows = required(
-        await db
-          .from("match_events")
-          .select()
-          .eq("venue_id", venueId)
-          .in("match_id", [...matchIds])
-          .order("seq"),
+      const batches = await Promise.all(
+        chunks([...new Set(matchIds)]).map((ids) =>
+          allPages((from, to) =>
+            db
+              .from("match_events")
+              .select()
+              .eq("venue_id", venueId)
+              .in("match_id", ids)
+              .order("seq")
+              .range(from, to),
+          ),
+        ),
       );
-      return rows.map(toEvent);
+      // A match's events are all in one batch, so sorting by seq keeps each history in order.
+      return batches
+        .flat()
+        .sort((a, b) => a.seq - b.seq)
+        .map(toEvent);
     },
   };
 }

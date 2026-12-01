@@ -24,7 +24,9 @@ import {
 } from "@/domain/scheduling/slots";
 import { addDays, formatDateLong, type IsoDate } from "@/domain/time/calendar";
 import { roundDeadlines } from "@/domain/venue/venue-settings";
+import { availabilityLock, lacksAvailability, type AvailabilityLock } from "./availability";
 import { AppError, requireFound } from "./errors";
+import { roundHistory, type HistoryEntry } from "./history";
 import { loadMatch, loadRound, loadVenue, nameMap, today } from "./lookups";
 import { BY_MANAGER, saveChange } from "./match-changes";
 import { prepareGroupMessage } from "./messaging";
@@ -146,7 +148,10 @@ function playedPairs(ctx: RoundContext): Set<string> {
   );
 }
 
-/** Pairs postponed in earlier rounds that no other round has picked up yet. */
+/**
+ * Pairs postponed in earlier rounds that no other round has picked up yet. A pair postponed
+ * again in a later round has a postponed match in each of those rounds, but it is carried once.
+ */
 function carriedOver(ctx: RoundContext): Pair[] {
   const pickedUp = new Set(
     ctx.leagueMatches
@@ -158,14 +163,19 @@ function carriedOver(ctx: RoundContext): Pair[] {
       )
       .map((match) => pairKey(match.homeTeamId, match.awayTeamId)),
   );
-  return ctx.leagueMatches
-    .filter(
-      (match) =>
-        match.status === "postponed" &&
-        (ctx.roundNumbers.get(match.roundId) ?? 0) < ctx.round.number &&
-        !pickedUp.has(pairKey(match.homeTeamId, match.awayTeamId)),
-    )
-    .map((match) => ({ home: match.homeTeamId, away: match.awayTeamId }));
+  const carried = new Map<string, Pair>();
+  for (const match of ctx.leagueMatches) {
+    const key = pairKey(match.homeTeamId, match.awayTeamId);
+    if (
+      match.status === "postponed" &&
+      (ctx.roundNumbers.get(match.roundId) ?? 0) < ctx.round.number &&
+      !pickedUp.has(key) &&
+      !carried.has(key)
+    ) {
+      carried.set(key, { home: match.homeTeamId, away: match.awayTeamId });
+    }
+  }
+  return [...carried.values()];
 }
 
 /** Future slots of the week that no match holds, not counting the matches in `except`. */
@@ -226,7 +236,8 @@ async function replan(deps: Deps, ctx: RoundContext): Promise<void> {
   );
 }
 
-async function ensureRound(deps: Deps, venueId: string, league: League, number: number) {
+/** The round with this number; the first time, its draft is created from the algorithm. */
+export async function ensureRound(deps: Deps, venueId: string, league: League, number: number) {
   const existing = await deps.repos.rounds.byNumber(venueId, league.id, number);
   if (existing) return existing;
   const round = await deps.repos.rounds.create(venueId, {
@@ -235,7 +246,13 @@ async function ensureRound(deps: Deps, venueId: string, league: League, number: 
     weekStart: roundWeekStart(league.startDate, number),
     status: "draft",
   });
-  await replan(deps, await loadRoundContext(deps, venueId, round));
+  try {
+    await replan(deps, await loadRoundContext(deps, venueId, round));
+  } catch (error) {
+    // A draft without matches would stay empty, so the next visit plans the round again.
+    await deps.repos.rounds.delete(venueId, round.id);
+    throw error;
+  }
   return round;
 }
 
@@ -273,6 +290,10 @@ export type RoundBoard = {
   days: BoardDay[];
   matches: BoardMatch[];
   decisions: BoardDecision[];
+  missingAvailability: Pick<Team, "id" | "name" | "captainName">[];
+  availabilityLock: AvailabilityLock;
+  /** History of each match, by match id; empty until the round is sent. */
+  history: Record<string, HistoryEntry[]>;
   stats: {
     scheduled: number;
     total: number;
@@ -344,7 +365,11 @@ function boardDecisions(
     }));
 }
 
-function roundBoard(ctx: RoundContext, now: Date): RoundBoard {
+function roundBoard(
+  ctx: RoundContext,
+  now: Date,
+  history: Record<string, HistoryEntry[]>,
+): RoundBoard {
   const names = nameMap(ctx.teams);
   const matches = ctx.matches
     .filter((match) => match.status !== "postponed")
@@ -363,11 +388,16 @@ function roundBoard(ctx: RoundContext, now: Date): RoundBoard {
     days: boardDays(ctx, matches),
     matches,
     decisions,
+    missingAvailability: ctx.teams
+      .filter(lacksAvailability)
+      .map(({ id, name, captainName }) => ({ id, name, captainName })),
+    availabilityLock: availabilityLock(ctx.round.weekStart, ctx.venue.settings, now),
+    history,
     stats: {
       scheduled: matches.filter((match) => match.slot).length,
       total: matches.length,
       withoutCommonSlot: decisions.length,
-      availabilityEntered: ctx.teams.filter((team) => team.availability.length > 0).length,
+      availabilityEntered: ctx.teams.filter((team) => !lacksAvailability(team)).length,
       teamCount: ctx.teams.length,
     },
   };
@@ -403,7 +433,13 @@ export async function openRoundBoard(
     : roundToOpen(league, teams.length, rounds, today(deps));
   const round = await ensureRound(deps, venueId, league, number);
   const ctx = await loadRoundContext(deps, venueId, round);
-  return { kind: "board", board: roundBoard(ctx, deps.clock.now()) };
+  const history = await roundHistory(deps, venueId, {
+    round,
+    matches: ctx.matches,
+    teamNames: nameMap(ctx.teams),
+    courts: ctx.courts,
+  });
+  return { kind: "board", board: roundBoard(ctx, deps.clock.now(), history) };
 }
 
 async function contextOf(deps: Deps, venueId: string, match: MatchRecord) {
@@ -473,33 +509,48 @@ export async function postponeMatch(deps: Deps, venueId: string, matchId: string
   await saveChange(deps, match, postpone(match), BY_MANAGER);
 }
 
+/** Every match of a draft round has a slot or was postponed. */
+export function readyToSend(round: Round, matches: readonly MatchRecord[]): boolean {
+  const drafts = matches.filter((match) => match.status === "draft");
+  return round.status === "draft" && drafts.length > 0 && drafts.every((match) => match.slot);
+}
+
+/** Sends the round's matches to the captains; the group message is up to the caller. */
+export async function publishRound(deps: Deps, venueId: string, round: Round): Promise<Round> {
+  if (round.status !== "draft") throw new AppError("Kolo je već poslato.");
+  const matches = await deps.repos.matches.list(venueId, { roundId: round.id });
+  const drafts = matches.filter((match) => match.status === "draft");
+  if (drafts.some((match) => !match.slot)) throw new AppError("Prvo rešite mečeve bez termina.");
+  await Promise.all(
+    drafts.map((match) => deps.repos.matches.save({ ...match, status: "pending" })),
+  );
+  return deps.repos.rounds.update(venueId, round.id, {
+    status: "sent",
+    sentAt: deps.clock.now().toISOString(),
+  });
+}
+
 export async function approveAndSend(
   deps: Deps,
   venueId: string,
   roundId: string,
 ): Promise<{ round: Round; delivery: PreparedDelivery }> {
   const round = await loadRound(deps, venueId, roundId);
-  if (round.status !== "draft") throw new AppError("Kolo je već poslato.");
-  const ctx = await loadRoundContext(deps, venueId, round);
-  const drafts = ctx.matches.filter((match) => match.status === "draft");
-  if (drafts.some((match) => !match.slot)) throw new AppError("Prvo rešite mečeve bez termina.");
-
-  await Promise.all(
-    drafts.map((match) => deps.repos.matches.save({ ...match, status: "pending" })),
-  );
-  const sent = await deps.repos.rounds.update(venueId, round.id, {
-    status: "sent",
-    sentAt: deps.clock.now().toISOString(),
-  });
-  const text = renderGroupMessage(ctx.venue.settings.groupMessageTemplate, {
+  const [venue, league] = await Promise.all([
+    loadVenue(deps, venueId),
+    deps.repos.leagues.get(venueId, round.leagueId),
+  ]);
+  const name = requireFound(league, "Liga nije pronađena.").name;
+  const sent = await publishRound(deps, venueId, round);
+  const text = renderGroupMessage(venue.settings.groupMessageTemplate, {
     roundNumber: round.number,
-    leagueName: ctx.league.name,
-    deadline: roundDeadlines(round.weekStart, ctx.venue.settings).confirmDeadline,
+    leagueName: name,
+    deadline: roundDeadlines(round.weekStart, venue.settings).confirmDeadline,
     link: deps.baseUrl,
   });
   const delivery = await prepareGroupMessage(deps, venueId, {
     kind: "group_announcement",
-    groupName: `Grupa ${ctx.league.name}`,
+    groupName: `Grupa ${name}`,
     text,
   });
   return { round: sent, delivery };

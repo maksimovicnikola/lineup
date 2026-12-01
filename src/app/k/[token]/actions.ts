@@ -7,8 +7,10 @@ import {
   noneFits,
   proposeSlot,
   ratePlayer,
+  recordPlayerContact,
   saveAvailability,
 } from "@/application/captain";
+import { isWantedPosition } from "@/domain/players/free-player";
 import { parseSlotId } from "@/domain/scheduling/slots";
 import { redirectOnSuccess, toFormState, viaLink } from "@/server/action";
 import { numberOr, text, texts } from "@/server/form";
@@ -61,13 +63,29 @@ export async function cancelLateAction(
   return redirectOnSuccess(result, home(token));
 }
 
+/** On the first visit the captain moves on to the home screen once availability is saved. */
 export async function saveAvailabilityAction(
   token: string,
+  firstTime: boolean,
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
   const result = await viaLink((deps) => saveAvailability(deps, token, texts(form, "slot")));
+  if (firstTime) return redirectOnSuccess(result, home(token));
   return toFormState(result, () => "Dostupnost je sačuvana.");
+}
+
+export async function recordContactAction(
+  token: string,
+  matchId: string,
+  playerId: string,
+  position: string,
+): Promise<ActionResult> {
+  if (!isWantedPosition(position)) return { ok: false, error: "Nepoznata pozicija." };
+  return viaLink(async (deps) => {
+    await recordPlayerContact(deps, token, matchId, playerId, position);
+    return undefined;
+  });
 }
 
 export async function markFoundAction(

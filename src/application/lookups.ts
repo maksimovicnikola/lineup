@@ -1,3 +1,4 @@
+import type { Side } from "@/domain/matches/match";
 import type { MessageSlot } from "@/domain/messaging/messages";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import { localDateOf, type IsoDate } from "@/domain/time/calendar";
@@ -43,4 +44,9 @@ export function courtName(courts: readonly Court[], slot: SlotRef): string {
 
 export function messageSlot(courts: readonly Court[], slot: SlotRef): MessageSlot {
   return { date: slot.date, time: slot.time, courtName: courtName(courts, slot) };
+}
+
+/** The free player a captain marked as found for their side of the match. */
+export function freePlayerOf(match: MatchRecord, side: Side): string | null {
+  return side === "home" ? match.homePlayerId : match.awayPlayerId;
 }

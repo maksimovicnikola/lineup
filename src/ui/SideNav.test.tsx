@@ -17,7 +17,7 @@ describe("SideNav", () => {
     render(<SideNav footer={footer} />);
     expect(screen.getByRole("link", { name: "Kolo" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Pregled" })).not.toHaveAttribute("aria-current");
-    expect(screen.getAllByRole("link")).toHaveLength(7);
+    expect(screen.getAllByRole("link")).toHaveLength(8);
     expect(screen.getByText("Balon Liman")).toBeInTheDocument();
   });
 

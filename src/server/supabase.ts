@@ -6,11 +6,20 @@ import type { Database } from "@/infrastructure/supabase/database.types";
 import type { LineupClient } from "@/infrastructure/supabase/client";
 import { env } from "./env";
 
+/**
+ * Next.js memoizes identical GET requests during a render, so a page that writes and then reads
+ * again (opening a round drafts it, then shows it) would get the rows from before the write. A
+ * signal opts the request out of that.
+ */
+const freshFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: init?.signal ?? new AbortController().signal });
+
 /** Client acting as the signed-in manager; RLS limits it to their venues. */
 export async function sessionClient(): Promise<LineupClient> {
   const store = await cookies();
   const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env();
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    global: { fetch: freshFetch },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (items) => {
@@ -35,6 +44,7 @@ export function serviceClient(): LineupClient {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = env();
   service = createClient<Database>(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: freshFetch },
   });
   return service;
 }

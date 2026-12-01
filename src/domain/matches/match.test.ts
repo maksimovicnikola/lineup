@@ -3,6 +3,7 @@ import {
   alternativeSlots,
   cancellationPolicy,
   cancelLate,
+  confirmOnBehalf,
   countsAsPlayed,
   escalateToManager,
   holdsSlot,
@@ -136,6 +137,28 @@ describe("match", () => {
     expect(result.events).toEqual([
       { type: "manager_decision_needed", matchId: "m1", side: "away" },
     ]);
+  });
+
+  it("lets the manager confirm for every captain who has not answered", () => {
+    const result = confirmOnBehalf({ ...base, confirmedHome: true });
+    expect(result.match).toMatchObject({ status: "confirmed", confirmedAway: true });
+    expect(result.events).toEqual([
+      { type: "match_confirmed_by_team", matchId: "m1", side: "away" },
+      { type: "match_confirmed", matchId: "m1" },
+    ]);
+  });
+
+  it("accepts an open proposal when the manager confirms for the other captain", () => {
+    const proposed = { date: "2026-12-09", time: "20:00", courtId: "c1" };
+    const pending = proposeNewSlot(base, "home", proposed, at("2026-12-05T10:00:00Z"), 24).match;
+    const result = confirmOnBehalf(pending);
+    expect(result.match).toMatchObject({ status: "confirmed", slot: proposed, proposedSlot: null });
+  });
+
+  it("only confirms matches that are waiting for an answer", () => {
+    expect(() => confirmOnBehalf({ ...base, status: "needs_decision" })).toThrow(
+      "Meč ne čeka potvrdu.",
+    );
   });
 
   it("requires the last three digits of the captain's phone for a late cancellation", () => {

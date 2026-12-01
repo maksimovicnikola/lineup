@@ -1,4 +1,5 @@
 import {
+  confirmOnBehalf,
   isConfirmedBy,
   matchStart,
   otherSide,
@@ -12,6 +13,7 @@ import {
   newSlotProposalMessage,
   reminderMessage,
 } from "@/domain/messaging/messages";
+import { isWantedPosition, WANTED_ACCUSATIVE } from "@/domain/players/free-player";
 import { roundNumberAt } from "@/domain/scheduling/season";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import {
@@ -22,11 +24,21 @@ import {
   weekdayName,
   weekdayShort,
   type IsoDate,
+  type LocalDateTime,
 } from "@/domain/time/calendar";
 import { roundDeadlines, type RoundDeadlines } from "@/domain/venue/venue-settings";
 import { AppError } from "./errors";
 import { captainLink } from "./links";
-import { loadMatch, loadRound, loadTeam, loadVenue, messageSlot, today } from "./lookups";
+import {
+  freePlayerOf,
+  loadMatch,
+  loadRound,
+  loadTeam,
+  loadVenue,
+  messageSlot,
+  nameMap,
+  today,
+} from "./lookups";
 import { BY_MANAGER, recordEvents, saveChange } from "./match-changes";
 import { captainRecipient, prepareGroupMessage, prepareMessage } from "./messaging";
 import type {
@@ -50,8 +62,10 @@ type WeekContext = {
   matches: MatchRecord[];
   teams: Map<string, Team>;
   courts: Court[];
-  /** History of the matches whose action depends on it. */
+  /** History of this week's matches, oldest first. */
   events: MatchEventRecord[];
+  /** Names of the free players captains wrote to this week. */
+  playerNames: Map<string, string>;
   /** Every league plays its round in the same week, so the deadlines are shared. */
   deadlines: RoundDeadlines | null;
 };
@@ -80,13 +94,12 @@ async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
   )
     .flat()
     .filter((match) => match.status !== "postponed");
-  const withHistory = matches.filter(
-    (match) => match.status === "reschedule_proposed" || match.status === "late_cancelled",
-  );
   const events = await deps.repos.events.list(
     venueId,
-    withHistory.map((match) => match.id),
+    matches.map((match) => match.id),
   );
+  const contacted = events.some((event) => event.type === "free_player_contacted");
+  const players = contacted ? await deps.repos.players.list(venueId) : [];
   const first = rounds[0];
   return {
     venue,
@@ -97,6 +110,7 @@ async function currentWeek(deps: Deps, venueId: string): Promise<WeekContext> {
     teams: new Map(teams.map((team) => [team.id, team])),
     courts,
     events,
+    playerNames: nameMap(players),
     deadlines: first ? roundDeadlines(first.weekStart, venue.settings) : null,
   };
 }
@@ -115,7 +129,7 @@ function slotPhrase(week: WeekContext, slot: SlotRef): string {
 }
 
 export type OverviewAction = {
-  kind: "needs_decision" | "new_slot_proposal" | "late_cancellation";
+  kind: "needs_decision" | "new_slot_proposal" | "late_cancellation" | "overdue";
   matchId: string;
   roundId: string;
   roundNumber: number;
@@ -126,6 +140,8 @@ export type OverviewAction = {
   text: string;
   /** Team that still has to hear about a proposal. */
   notifyTeamName: string | null;
+  /** Past the second deadline: the button that confirms for the captains who did not answer. */
+  confirmLabel: string | null;
 };
 
 export type WaitingRow = {
@@ -146,7 +162,30 @@ function hoursBeforeStart(slot: SlotRef, at: string): number {
   return Math.max(0, Math.round((matchStart(slot).getTime() - Date.parse(at)) / 3_600_000));
 }
 
-function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null {
+function isWaiting(match: MatchRecord): boolean {
+  return match.status === "pending" || match.status === "reschedule_proposed";
+}
+
+/** The second deadline has passed and a captain still has not answered. */
+function isOverdue(match: MatchRecord, week: WeekContext, now: Date): boolean {
+  return isWaiting(match) && week.deadlines !== null && week.deadlines.escalateAt <= now;
+}
+
+function overdueText(match: MatchRecord, week: WeekContext, missing: readonly string[]): string {
+  const next = "Potvrdite u ime ekipe, postavite drugi termin ili prebacite meč u sledeće kolo.";
+  if (match.status === "reschedule_proposed" && match.proposedSlot && match.proposedBy) {
+    const proposer = teamName(week, teamOn(match, match.proposedBy));
+    return (
+      `Ekipa ${missing.join(" i ")} nije odgovorila na predlog ekipe ${proposer}: ` +
+      `${slotPhrase(week, match.proposedSlot)}. ${next}`
+    );
+  }
+  const slot = match.slot ? `: ${slotPhrase(week, match.slot)}` : "";
+  const who = missing.length === 1 ? `Ekipa ${missing[0]}` : "Nijedna ekipa";
+  return `${who} nije potvrdila termin${slot}. ${next}`;
+}
+
+function actionFor(match: MatchRecord, week: WeekContext, now: Date): OverviewAction | null {
   const home = teamName(week, match.homeTeamId);
   const away = teamName(week, match.awayTeamId);
   const league = leagueName(week, match.leagueId);
@@ -159,6 +198,7 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
     leagueName: league,
     matchLabel: `${home} – ${away}`,
     notifyTeamName: null,
+    confirmLabel: null,
   };
 
   if (match.status === "needs_decision") {
@@ -186,6 +226,20 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
         `Termin ostaje prazan: ${slotPhrase(week, match.slot)}.`,
     };
   }
+  if (isOverdue(match, week, now)) {
+    const sides: readonly Side[] = ["home", "away"];
+    const missing = sides
+      .filter((side) => !isConfirmedBy(match, side))
+      .map((side) => teamName(week, teamOn(match, side)));
+    return {
+      ...base,
+      kind: "overdue",
+      title: `Rok je prošao · ${league}`,
+      text: overdueText(match, week, missing),
+      confirmLabel:
+        missing.length === 1 ? `Potvrdi u ime ekipe ${missing[0]}` : "Potvrdi u ime obe ekipe",
+    };
+  }
   if (
     match.status === "reschedule_proposed" &&
     match.proposedSlot &&
@@ -210,9 +264,52 @@ function actionFor(match: MatchRecord, week: WeekContext): OverviewAction | null
   return null;
 }
 
+export type SearchRow = {
+  matchId: string;
+  teamId: string;
+  leagueId: string;
+  title: string;
+  detail: string;
+  /** Free players the captain wrote to, in the order they were asked. */
+  contacted: string[];
+};
+
+/** Captains who wrote to free players and have not marked anyone as found yet. */
+function searchRows(match: MatchRecord, week: WeekContext, now: Date): SearchRow[] {
+  const { slot } = match;
+  if (!slot || matchStart(slot) <= now) return [];
+  if (match.status === "cancelled" || match.status === "late_cancelled") return [];
+  const contacts = week.events.filter(
+    (event) => event.matchId === match.id && event.type === "free_player_contacted",
+  );
+  const sides: readonly Side[] = ["home", "away"];
+  return sides.flatMap((side) => {
+    const own = contacts.filter((event) => event.payload.side === side);
+    if (own.length === 0 || freePlayerOf(match, side) !== null) return [];
+    const teamId = teamOn(match, side);
+    const wanted = [...new Set(own.map((event) => event.payload.position))]
+      .filter(isWantedPosition)
+      .map((position) => WANTED_ACCUSATIVE[position]);
+    const names = own.map((event) => week.playerNames.get(String(event.payload.playerId)) ?? "—");
+    const opponent = teamName(week, teamOn(match, otherSide(side)));
+    return [
+      {
+        matchId: match.id,
+        teamId,
+        leagueId: match.leagueId,
+        title: `${teamName(week, teamId)} traži ${wanted.join(" i ") || "igrača"}`,
+        detail:
+          `${leagueName(week, match.leagueId)} · protiv ${opponent} · ` +
+          `${weekdayShort(isoWeekday(slot.date))} ${slot.time}`,
+        contacted: [...new Set(names)],
+      },
+    ];
+  });
+}
+
 /** One row per captain who still has to confirm the match. */
 function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
-  if (match.status !== "pending" && match.status !== "reschedule_proposed") return [];
+  if (!isWaiting(match)) return [];
   const league = leagueName(week, match.leagueId);
   const slot = match.proposedSlot ?? match.slot;
   const when = slot ? ` · ${weekdayShort(isoWeekday(slot.date))} ${slot.time}` : "";
@@ -232,14 +329,16 @@ function waitingRows(match: MatchRecord, week: WeekContext): WaitingRow[] {
     });
 }
 
-function summarize(week: WeekContext) {
+function summarize(week: WeekContext, now: Date) {
   const actions: OverviewAction[] = [];
   const waiting: WaitingRow[] = [];
+  const searching: SearchRow[] = [];
   let confirmed = 0;
   let waitingMatches = 0;
   for (const match of week.matches) {
     if (match.status === "confirmed") confirmed += 1;
-    const action = actionFor(match, week);
+    searching.push(...searchRows(match, week, now));
+    const action = actionFor(match, week, now);
     if (action) {
       actions.push(action);
       continue;
@@ -251,6 +350,7 @@ function summarize(week: WeekContext) {
   return {
     actions,
     waiting,
+    searching,
     kpis: {
       confirmed,
       waiting: waitingMatches,
@@ -263,7 +363,7 @@ function summarize(week: WeekContext) {
 /** What needs the manager this week, for the overview and the league cards. */
 export async function weekStatus(deps: Deps, venueId: string) {
   const week = await currentWeek(deps, venueId);
-  return { ...summarize(week), matches: week.matches };
+  return { ...summarize(week, deps.clock.now()), matches: week.matches };
 }
 
 function roundLabel(rounds: readonly Round[]): string {
@@ -272,12 +372,27 @@ function roundLabel(rounds: readonly Round[]): string {
   return `${numbers.length === 1 ? `Kolo ${numbers[0]}` : `Kola ${numbers.join(", ")}`} · sve lige`;
 }
 
+/** "danas u 20:00", "uto 8. dec u 08:00" */
+function dayAndTime(at: LocalDateTime, today: IsoDate): string {
+  return `${at.date === today ? "danas" : formatDateShort(at.date)} u ${at.time}`;
+}
+
+function deadlineLabel(week: WeekContext, now: Date): string | null {
+  const { deadlines } = week;
+  if (!deadlines) return null;
+  if (now < deadlines.confirmBy) return `rok ${dayAndTime(deadlines.confirmDeadline, week.date)}`;
+  if (now < deadlines.escalateAt) {
+    return `rok je prošao · odluka ${dayAndTime(deadlines.escalateDeadline, week.date)}`;
+  }
+  return "rok je prošao";
+}
+
 export async function getOverview(deps: Deps, venueId: string) {
   const week = await currentWeek(deps, venueId);
-  const { actions, waiting, kpis } = summarize(week);
-  const deadline = week.deadlines?.confirmDeadline;
+  const now = deps.clock.now();
+  const { actions, waiting, searching, kpis } = summarize(week, now);
   const hoursToDeadline = week.deadlines
-    ? (week.deadlines.confirmBy.getTime() - deps.clock.now().getTime()) / 3_600_000
+    ? (week.deadlines.confirmBy.getTime() - now.getTime()) / 3_600_000
     : null;
   return {
     setupCompleted: week.venue.setupCompleted,
@@ -286,16 +401,20 @@ export async function getOverview(deps: Deps, venueId: string) {
     kpis,
     actions,
     waiting,
-    deadlineLabel: deadline
-      ? deadline.date === week.date
-        ? `rok danas u ${deadline.time}`
-        : `rok ${formatDateShort(deadline.date)} u ${deadline.time}`
-      : null,
+    searching,
+    deadlineLabel: deadlineLabel(week, now),
+    /** Close to the deadline or past it: reminders matter now. */
     reminderDue:
       hoursToDeadline !== null &&
       hoursToDeadline <= week.venue.settings.reminderHoursBeforeDeadline,
     channelLabel: deps.channel.label,
   };
+}
+
+/** Past the second deadline, the manager confirms for the captains who did not answer. */
+export async function confirmForTeams(deps: Deps, venueId: string, matchId: string) {
+  const match = await loadMatch(deps, venueId, matchId);
+  await saveChange(deps, match, confirmOnBehalf(match), BY_MANAGER);
 }
 
 export async function forwardProposal(
@@ -354,12 +473,13 @@ export async function remindTeam(
     loadTeam(deps, venueId, teamId),
     loadTeam(deps, venueId, teamOn(match, otherSide(side))),
   ]);
+  const deadlines = roundDeadlines(round.weekStart, venue.settings);
   const message = reminderMessage({
     recipient: captainRecipient(team),
     teamName: team.name,
     opponentName: opponent.name,
     slot: messageSlot(courts, slot),
-    deadline: roundDeadlines(round.weekStart, venue.settings).confirmDeadline,
+    deadline: deps.clock.now() < deadlines.confirmBy ? deadlines.confirmDeadline : null,
     link: captainLink(deps, team),
   });
   return prepareMessage(deps, venueId, message, matchId);
@@ -367,12 +487,15 @@ export async function remindTeam(
 
 export async function remindAll(deps: Deps, venueId: string): Promise<PreparedDelivery> {
   const week = await currentWeek(deps, venueId);
-  const { waiting } = summarize(week);
+  const now = deps.clock.now();
+  const { waiting } = summarize(week, now);
   if (waiting.length === 0 || !week.deadlines) throw new AppError("Sve ekipe su potvrdile.");
   const names = [...new Set(waiting.map((row) => row.teamName))].join(", ");
-  const text =
-    `Podsetnik: još nisu potvrdile ekipe ${names}. ` +
-    `Potvrdite meč preko svog ličnog linka do ${formatDeadline(week.deadlines.confirmDeadline)}.`;
+  const ask =
+    now < week.deadlines.confirmBy
+      ? `Potvrdite meč preko svog ličnog linka do ${formatDeadline(week.deadlines.confirmDeadline)}.`
+      : "Rok je prošao: potvrdite meč preko svog ličnog linka što pre, inače odluku donosi menadžer.";
+  const text = `Podsetnik: još nisu potvrdile ekipe ${names}. ${ask}`;
   return prepareGroupMessage(deps, venueId, {
     kind: "group_reminder",
     groupName: "Grupa kapitena",

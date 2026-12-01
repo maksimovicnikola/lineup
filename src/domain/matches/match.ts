@@ -140,6 +140,23 @@ export function acceptByCaptain(match: Match, side: Side): MatchChange {
   return { match: next, events };
 }
 
+/** After the second deadline the manager confirms for every captain who has not answered. */
+export function confirmOnBehalf(match: Match): MatchChange {
+  if (match.status !== "pending" && match.status !== "reschedule_proposed") {
+    throw new MatchRuleError("Meč ne čeka potvrdu.");
+  }
+  const sides: readonly Side[] = ["home", "away"];
+  return sides
+    .filter((side) => !isConfirmedBy(match, side))
+    .reduce<MatchChange>(
+      (change, side) => {
+        const next = acceptByCaptain(change.match, side);
+        return { match: next.match, events: [...change.events, ...next.events] };
+      },
+      { match, events: [] },
+    );
+}
+
 export function proposeNewSlot(
   match: Match,
   side: Side,

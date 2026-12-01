@@ -1,5 +1,20 @@
-import { confirmMatch, noneFits, proposeSlot, alternativesFor, cancelLateMatch } from "./captain";
-import { forwardProposal, getOverview, markDepositUsed, remindAll, remindTeam } from "./overview";
+import {
+  alternativesFor,
+  cancelLateMatch,
+  confirmMatch,
+  markPlayerFound,
+  noneFits,
+  proposeSlot,
+  recordPlayerContact,
+} from "./captain";
+import {
+  confirmForTeams,
+  forwardProposal,
+  getOverview,
+  markDepositUsed,
+  remindAll,
+  remindTeam,
+} from "./overview";
 import { addCourts, addLeague, sendRound } from "./testing/fixtures";
 import { createTestContext } from "./testing/in-memory";
 
@@ -84,10 +99,76 @@ describe("overview", () => {
     expect(ctx.db.messages.at(-1)).toMatchObject({ kind: "reminder", matchId: match.id });
   });
 
+  it("shows a team looking for a free player until the captain marks one found", async () => {
+    const { ctx, token } = await weekInProgress();
+    const match = ctx.db.matches[0]!;
+    const keeper = await ctx.deps.repos.players.create(ctx.venue.id, {
+      name: "Marko J.",
+      phone: "+381641111111",
+      position: "goalkeeper",
+      weekdays: [2, 3, 4],
+    });
+    const home = ctx.db.teams.find((team) => team.id === match.homeTeamId)!;
+    const captain = token(home.id);
+    await recordPlayerContact(ctx.deps, captain, match.id, keeper.id, "goalkeeper");
+
+    const before = await getOverview(ctx.deps, ctx.venue.id);
+    expect(before.searching).toEqual([
+      expect.objectContaining({
+        matchId: match.id,
+        teamId: home.id,
+        title: `${home.name} traži golmana`,
+        contacted: ["Marko J."],
+      }),
+    ]);
+
+    await markPlayerFound(ctx.deps, captain, match.id, keeper.id);
+    expect((await getOverview(ctx.deps, ctx.venue.id)).searching).toEqual([]);
+  });
+
   it("prepares one group reminder naming every team that has not confirmed", async () => {
     const { ctx } = await weekInProgress();
     const delivery = await remindAll(ctx.deps, ctx.venue.id);
     expect(delivery.text).toMatch(/^Podsetnik: još nisu potvrdile ekipe /);
     expect(delivery.text).toContain("Liga A ekipa 1");
+  });
+
+  it("keeps reminding after the deadline, then hands unconfirmed matches to the manager", async () => {
+    const { ctx, token } = await weekInProgress();
+    const match = ctx.db.matches[0]!;
+    const away = ctx.db.teams.find((team) => team.id === match.awayTeamId)!;
+    await confirmMatch(ctx.deps, token(match.homeTeamId), match.id);
+
+    // Monday 20:30: the deadline has passed, the second one is Tuesday 08:00.
+    ctx.clock.set(new Date("2026-12-07T19:30:00Z"));
+    const late = await getOverview(ctx.deps, ctx.venue.id);
+    expect(late.deadlineLabel).toBe("rok je prošao · odluka uto 8. dec u 08:00");
+    expect(late.actions.some((item) => item.kind === "overdue")).toBe(false);
+    expect(late.waiting.some((row) => row.teamId === away.id)).toBe(true);
+    const reminder = await remindTeam(ctx.deps, ctx.venue.id, match.id, away.id);
+    expect(reminder.text).toContain("Rok za potvrdu je prošao, potvrdite što pre");
+    expect((await remindAll(ctx.deps, ctx.venue.id)).text).toContain("Rok je prošao");
+
+    ctx.clock.set(new Date("2026-12-08T07:00:00Z"));
+    const overdue = await getOverview(ctx.deps, ctx.venue.id);
+    const action = overdue.actions.find((item) => item.matchId === match.id)!;
+    expect(action).toMatchObject({
+      kind: "overdue",
+      title: "Rok je prošao · Liga A",
+      confirmLabel: `Potvrdi u ime ekipe ${away.name}`,
+    });
+    expect(action.text).toContain(`${away.name} nije potvrdila`);
+    expect(overdue.waiting.some((row) => row.matchId === match.id)).toBe(false);
+    expect(overdue.deadlineLabel).toBe("rok je prošao");
+
+    await confirmForTeams(ctx.deps, ctx.venue.id, match.id);
+    expect(ctx.db.matches[0]).toMatchObject({ status: "confirmed", confirmedAway: true });
+    expect(ctx.db.events.at(-2)).toMatchObject({
+      actor: "manager",
+      type: "match_confirmed_by_team",
+      payload: { side: "away" },
+    });
+    const done = await getOverview(ctx.deps, ctx.venue.id);
+    expect(done.actions.find((item) => item.matchId === match.id)).toBeUndefined();
   });
 });

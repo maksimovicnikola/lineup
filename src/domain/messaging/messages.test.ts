@@ -1,4 +1,5 @@
 import {
+  availabilityReminderMessage,
   formatDeadline,
   newSlotProposalMessage,
   playerRequestMessage,
@@ -39,6 +40,35 @@ describe("neutral messages", () => {
         "Potvrdite do ponedeljka, 7. dec u 20:00: https://lineup.rs/k/abc",
       link: "https://lineup.rs/k/abc",
     });
+  });
+
+  it("asks for an answer as soon as possible once the deadline has passed", () => {
+    const message = reminderMessage({
+      recipient: { name: "Nikola P.", phone: "+381657778899" },
+      teamName: "Detelinara",
+      opponentName: "Telep FC",
+      slot: { date: "2026-12-08", time: "21:00", courtName: "Teren 2" },
+      deadline: null,
+      link: "https://lineup.rs/k/abc",
+    });
+    expect(message.body).toBe(
+      "Detelinara – Telep FC, Utorak, 8. dec u 21:00, Teren 2. " +
+        "Rok za potvrdu je prošao, potvrdite što pre: https://lineup.rs/k/abc",
+    );
+  });
+
+  it("reminds a captain to enter availability before the lock", () => {
+    const message = availabilityReminderMessage({
+      recipient: { name: "Nikola P.", phone: "+381657778899" },
+      teamName: "Detelinara",
+      lock: { date: "2026-11-30", time: "00:00" },
+      link: "https://lineup.rs/k/abc",
+    });
+    expect(message).toMatchObject({ kind: "availability_reminder", title: "Unesite dostupnost" });
+    expect(message.body).toBe(
+      "Detelinara: označite kada možete da igrate, do ponedeljka, 30. nov u 00:00. " +
+        "Bez toga ekipa ne dobija termin: https://lineup.rs/k/abc",
+    );
   });
 
   it("builds the message the manager forwards to the other captain about a new slot", () => {

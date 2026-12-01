@@ -1,5 +1,7 @@
 "use server";
 
+import { approveAndSendAll } from "@/application/all-leagues";
+import { remindAvailability, remindAvailabilityAll } from "@/application/availability";
 import {
   approveAndSend,
   moveMatch,
@@ -37,4 +39,21 @@ export async function approveAndSendAction(roundId: string): Promise<ActionResul
   return asManager(
     async ({ deps, venueId }) => (await approveAndSend(deps, venueId, roundId)).delivery,
   );
+}
+
+export async function approveAndSendAllAction(): Promise<ActionResult<Delivery>> {
+  return asManager(async ({ deps, venueId }) => (await approveAndSendAll(deps, venueId)).delivery);
+}
+
+export async function remindAvailabilityAction(
+  roundId: string,
+  teamId: string,
+): Promise<ActionResult<Delivery>> {
+  return asManager(({ deps, venueId }) => remindAvailability(deps, venueId, roundId, teamId));
+}
+
+export async function remindAvailabilityAllAction(
+  roundId: string,
+): Promise<ActionResult<Delivery>> {
+  return asManager(({ deps, venueId }) => remindAvailabilityAll(deps, venueId, roundId));
 }

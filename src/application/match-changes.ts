@@ -1,12 +1,9 @@
-import type { MatchEvent } from "@/domain/matches/match";
-import type { Actor, Deps, ManagerEvent, MatchRecord } from "./ports";
+import type { Actor, Deps, HistoryEvent, MatchRecord } from "./ports";
 
 /** Who made a change and through which channel, for the match history. */
 export type ChangeSource = { actor: Actor; channel: string };
 
 export const BY_MANAGER: ChangeSource = { actor: "manager", channel: "app" };
-
-type HistoryEvent = MatchEvent | ManagerEvent;
 
 export async function recordEvents(
   deps: Deps,
@@ -15,9 +12,10 @@ export async function recordEvents(
   source: ChangeSource,
 ): Promise<void> {
   if (events.length === 0) return;
+  const at = deps.clock.now();
   await deps.repos.events.append(
     venueId,
-    events.map((event) => ({ event, ...source })),
+    events.map((event) => ({ event, ...source, at })),
   );
 }
 

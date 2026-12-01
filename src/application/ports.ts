@@ -1,6 +1,6 @@
 import type { Match, MatchEvent, Side } from "@/domain/matches/match";
 import type { NeutralMessage } from "@/domain/messaging/messages";
-import type { FreePlayer, SignupValue } from "@/domain/players/free-player";
+import type { FreePlayer, SignupValue, WantedPosition } from "@/domain/players/free-player";
 import type { Legs } from "@/domain/scheduling/season";
 import type { AvailabilityKey } from "@/domain/scheduling/slots";
 import type { NewTeam } from "@/domain/teams/team-import";
@@ -83,6 +83,19 @@ export type Actor = "manager" | Side | "system";
 /** Steps the manager takes outside the match rules; they still belong in the match history. */
 export type ManagerEvent =
   { type: "proposal_forwarded"; matchId: string } | { type: "deposit_used"; matchId: string };
+
+/** A captain looking for a free player: who was asked, and who comes. */
+export type CaptainEvent =
+  | {
+      type: "free_player_contacted";
+      matchId: string;
+      side: Side;
+      playerId: string;
+      position: WantedPosition;
+    }
+  | { type: "free_player_found"; matchId: string; side: Side; playerId: string };
+
+export type HistoryEvent = MatchEvent | ManagerEvent | CaptainEvent;
 
 export type MatchEventRecord = {
   id: string;
@@ -167,6 +180,8 @@ export interface RoundRepository {
     roundId: string,
     patch: Partial<Pick<Round, "status" | "sentAt">>,
   ): Promise<Round>;
+  /** Removes the round together with its matches. */
+  delete(venueId: string, roundId: string): Promise<void>;
 }
 
 export interface MatchRepository {
@@ -207,9 +222,10 @@ export interface RatingRepository {
 }
 
 export interface MatchEventRepository {
+  /** `at` comes from the app clock, the same clock deadlines are measured with. */
   append(
     venueId: string,
-    entries: readonly { actor: Actor; event: MatchEvent | ManagerEvent; channel: string }[],
+    entries: readonly { actor: Actor; event: HistoryEvent; channel: string; at: Date }[],
   ): Promise<void>;
   /** History of the given matches, oldest first. */
   list(venueId: string, matchIds: readonly string[]): Promise<MatchEventRecord[]>;

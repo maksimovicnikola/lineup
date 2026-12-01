@@ -8,7 +8,7 @@ import { formatDateLong, onWeekday, isoWeekday } from "@/domain/time/calendar";
 import { ChannelButton } from "@/ui/ChannelButton";
 import { PhoneForm } from "@/ui/PhoneForm";
 import { Avatar, BackLink, SelectField } from "@/ui/primitives";
-import { markFoundAction } from "../../../actions";
+import { markFoundAction, recordContactAction } from "../../../actions";
 
 /** The position a captain can ask for, with its value in the address. */
 const WANTED: { value: WantedPosition; param: string }[] = [
@@ -72,6 +72,7 @@ export default async function FreePlayersPage({
                 )}
                 <ChannelButton
                   delivery={player.delivery}
+                  onSent={recordContactAction.bind(null, token, id, player.id, position.value)}
                   label={`Piši na ${player.delivery.channelLabel}`}
                   variant={index === 0 ? "primary" : "secondary"}
                   size="l"

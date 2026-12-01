@@ -186,6 +186,10 @@ function inMemoryRepositories(db: InMemoryDb): Repositories {
         db.rounds[index] = next;
         return copy(next);
       },
+      async delete(venueId, roundId) {
+        db.rounds = db.rounds.filter((r) => !(r.venueId === venueId && r.id === roundId));
+        db.matches = db.matches.filter((m) => !(m.venueId === venueId && m.roundId === roundId));
+      },
     },
     matches: {
       async list(venueId, filter) {
@@ -303,7 +307,7 @@ function inMemoryRepositories(db: InMemoryDb): Repositories {
             type,
             payload,
             channel: entry.channel,
-            createdAt: db.timestamp(),
+            createdAt: entry.at.toISOString(),
           });
         }
       },
