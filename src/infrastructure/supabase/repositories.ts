@@ -11,7 +11,7 @@ import type {
   TeamRepository,
   VenueRepository,
 } from "@/application/ports";
-import type { LineupClient } from "./client";
+import { managedVenueId, type LineupClient } from "./client";
 import {
   matchRow,
   settingsJson,
@@ -36,6 +36,21 @@ function venues(db: LineupClient): VenueRepository {
     async bySlug(slug) {
       const row = optional(await db.from("venues").select().eq("slug", slug).maybeSingle());
       return row ? toVenue(row) : null;
+    },
+    async managedBy(userId) {
+      const venueId = await managedVenueId(db, userId);
+      return venueId ? this.get(venueId) : null;
+    },
+    async create(venue, managerId) {
+      const row = required(await db.from("venues").insert(venue).select().single());
+      const member = await db
+        .from("venue_members")
+        .insert({ venue_id: row.id, user_id: managerId });
+      if (member.error) {
+        check(await db.from("venues").delete().eq("id", row.id));
+        check(member);
+      }
+      return toVenue(row);
     },
     async update(venueId, patch) {
       const row = required(

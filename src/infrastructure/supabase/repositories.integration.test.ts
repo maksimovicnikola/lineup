@@ -5,6 +5,7 @@ import { createLeague } from "@/application/leagues";
 import { captainLink } from "@/application/links";
 import { getOverview } from "@/application/overview";
 import type { Deps } from "@/application/ports";
+import { openVenue } from "@/application/registration";
 import { answerMatchResult, reportMatchResult, setMatchResult } from "@/application/results";
 import { approveAndSend, moveMatch, openRoundBoard } from "@/application/rounds";
 import { importTeams } from "@/application/teams";
@@ -224,6 +225,31 @@ describe("Supabase repositories", () => {
       "result_set",
     ]);
     expect(events.at(-3)?.payload).toMatchObject({ side: "home", home: 2, away: 1 });
+  });
+
+  it("opens a registered venue that only its new manager can see", async () => {
+    const email = `novi-${randomUUID().slice(0, 8)}@lineup.test`;
+    const { data: user, error } = await admin.auth.admin.createUser({
+      email,
+      password: "lozinka-za-test",
+      email_confirm: true,
+    });
+    if (error) throw error;
+    created.users.push(user.user.id);
+
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    const suffix = randomUUID().slice(0, 8);
+    const name = `Balon ${suffix}`;
+    const venue = await openVenue(deps, user.user.id, { name, city: "Novi Sad" });
+    created.venues.push(venue.id);
+    expect(venue).toMatchObject({ name, slug: `balon-${suffix}`, setupCompleted: false });
+    expect((await openVenue(deps, user.user.id, { name, city: "Beograd" })).id).toBe(venue.id);
+
+    const client = createClient<Database>(url, publishable, noSession);
+    await client.auth.signInWithPassword({ email, password: "lozinka-za-test" });
+    const own = await client.from("venues").select("id, city");
+    expect(own.data).toEqual([{ id: venue.id, city: "Beograd" }]);
+    expect((await supabaseRepositories(client).venues.managedBy(user.user.id))?.id).toBe(venue.id);
   });
 
   it("refuses anonymous access", async () => {

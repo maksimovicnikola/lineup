@@ -22,6 +22,7 @@ import type {
 /** In-memory adapters for use case tests. Same contract as the Supabase repositories. */
 class InMemoryDb {
   venues: Venue[] = [];
+  managers: { venueId: string; userId: string }[] = [];
   courts: Court[] = [];
   leagues: League[] = [];
   teams: Team[] = [];
@@ -66,6 +67,25 @@ function inMemoryRepositories(db: InMemoryDb): Repositories {
       },
       async bySlug(slug) {
         return copy(db.venues.find((venue) => venue.slug === slug) ?? null);
+      },
+      async managedBy(userId) {
+        const membership = db.managers.find((manager) => manager.userId === userId);
+        return copy(db.venues.find((venue) => venue.id === membership?.venueId) ?? null);
+      },
+      async create(input, managerId) {
+        if (db.venues.some((venue) => venue.slug === input.slug)) {
+          throw new Error("Balon sa tim nazivom se upravo prijavio. Pokušajte ponovo.");
+        }
+        const venue: Venue = {
+          ...input,
+          id: db.id("venue"),
+          settings: DEFAULT_SETTINGS,
+          settingsSavedAt: null,
+          setupCompleted: false,
+        };
+        db.venues.push(venue);
+        db.managers.push({ venueId: venue.id, userId: managerId });
+        return copy(venue);
       },
       async update(venueId, patch) {
         const index = db.venues.findIndex((venue) => venue.id === venueId);
@@ -375,7 +395,7 @@ export type TestContext = {
 export function createTestContext(now = new Date("2026-11-30T09:00:00Z")): TestContext {
   const db = new InMemoryDb();
   const venue: Venue = {
-    id: "venue-1",
+    id: db.id("venue"),
     name: "Balon Liman",
     city: "Novi Sad",
     slug: "balon-liman",

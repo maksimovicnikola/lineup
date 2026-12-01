@@ -30,11 +30,15 @@ export const requireManager = cache(async (): Promise<ManagerContext> => {
   return manager;
 });
 
-/** False when the e-mail or the password is wrong. */
-export async function signInManager(email: string, password: string): Promise<boolean> {
+/** Supabase reports an unconfirmed e-mail only after the password matched. */
+export async function signInManager(
+  email: string,
+  password: string,
+): Promise<"signed_in" | "wrong" | "unconfirmed"> {
   const client = await sessionClient();
   const { error } = await client.auth.signInWithPassword({ email, password });
-  return !error;
+  if (!error) return "signed_in";
+  return error.code === "email_not_confirmed" ? "unconfirmed" : "wrong";
 }
 
 export async function signOutManager(): Promise<void> {

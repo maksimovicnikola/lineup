@@ -2,6 +2,15 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-01 · Samostalna registracija balona
+
+- **Registraciju je tražio vlasnik proizvoda, iako je brief stavlja van MVP-a.** Strana `/registracija` traži naziv balona, grad, e-poštu i lozinku (bar 8 znakova) i pravi nalog menadžera i balon, koji kreće od postavke (tereni, termini, lige, ekipe). Plaćanje, pretplata i odobravanje balona od strane LineUp tima nisu rađeni.
+- **Potvrda e-pošte je uključena** (lokalno u `supabase/config.jsonc`, na hostovanom Supabase-u podrazumevano): posle forme stiže link, koji vodi na `/auth/potvrda`, pa u postavku. Link radi na uređaju na kom je forma poslata (PKCE); otvoren na drugom uređaju potvrđuje e-poštu i vodi na prijavu. Sa isključenom potvrdom menadžer odmah ulazi u postavku; kod radi u oba slučaja. Alternativa: bez potvrde (bilo ko bi mogao da otvori nalog na tuđu e-poštu).
+- **Balon nastaje pri registraciji, ne pri potvrdi:** podaci forme ne moraju da čekaju u metapodacima naloga, a postavka je odmah tu kada se link otvori. Ponovna registracija istom e-poštom pre potvrde šalje novi link i zadržava isti balon i njegovu javnu adresu, uz poslednji upisan naziv i grad. Nepotvrđeni nalozi i njihovi baloni se ne brišu sami; to je posao za kasnije, kada ih bude.
+- **Javna adresa balona (slug)** nastaje iz naziva (ćirilica i latinica bez kvačica, `balon-liman`), a zauzeta adresa dobija broj (`balon-liman-2`). Ne menja se kada se balon preimenuje, jer je već poslata slobodnim igračima.
+- **Ako balon ne može da se napravi, briše se i upravo napravljen nalog,** da menadžer može odmah ponovo da pokuša istom e-poštom. Balon i menadžer upisuju se servisnim ključem, jer novi nalog još nije član nijednog balona, pa ga RLS ne pušta da upiše balon.
+- **Zaštita od botova:** skriveno polje koje popunjavaju samo botovi (bot dobija isti odgovor kao čovek, ali se ništa ne pravi) i ograničenja broja zahteva Supabase Auth-a. Captcha nije dodata. Postojeća e-pošta dobija poruku „Nalog sa ovom e-poštom već postoji. Prijavite se.“: za B2B nalog je jasna poruka važnija od skrivanja koje adrese imaju nalog. Prijava nepotvrđenog naloga kaže da prvo treba potvrditi e-poštu; Supabase tu grešku vraća tek kada je lozinka tačna.
+
 ## 2026-12-01 · Rezultati i tabela
 
 - **Rezultat upisuje kapiten domaćina ili gosta, a druga ekipa ga potvrđuje** sa svog linka („Tačno“ / „Nije tačno“). Upis je moguć tek posle početka meča; početna strana linka nudi ga kada se meč završi, najviše sedam dana. Dok druga ekipa ne odgovori, ekipa koja je upisala može da ga ispravi. Alternativa: rezultat upisuje samo menadžer (još jedan posao baš za osobu koju rasterećujemo).

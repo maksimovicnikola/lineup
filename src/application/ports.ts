@@ -130,6 +130,10 @@ export type MessageLogEntry = {
 export interface VenueRepository {
   get(venueId: string): Promise<Venue | null>;
   bySlug(slug: string): Promise<Venue | null>;
+  /** The venue the user manages; the oldest membership wins when there are several. */
+  managedBy(userId: string): Promise<Venue | null>;
+  /** A new venue with the user as its manager. */
+  create(venue: Pick<Venue, "name" | "city" | "slug">, managerId: string): Promise<Venue>;
   update(
     venueId: string,
     patch: Partial<

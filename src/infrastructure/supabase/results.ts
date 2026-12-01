@@ -9,6 +9,7 @@ const UNIQUE_MESSAGES: Record<string, string> = {
   leagues_venue_id_name_key: "Liga sa tim nazivom već postoji.",
   free_players_venue_id_phone_key: "Igrač sa tim brojem je već prijavljen.",
   ratings_player_id_match_id_team_id_key: "Igrač je već ocenjen za ovaj meč.",
+  venues_slug_key: "Balon sa tim nazivom se upravo prijavio. Pokušajte ponovo.",
 };
 
 function fail(error: PostgrestError): never {
