@@ -90,7 +90,7 @@ Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene al
 - **Ekrani kapitena i igrača su u tamnoj temi** (`data-theme="dark"`), sa `noindex` i `no-referrer`, jer je token u URL-u.
 - **Javne rute na srpskom:** `/k/<token>` kapiten, `/i/<token>` igrač, `/prijava/<slug>` prijava slobodnog igrača, `/ulaz` menadžer.
 - **Prijava slobodnog igrača** traži saglasnost da su broj, ocene i komentari vidljivi menadžeru i kapitenima; posle prijave igrač dobija svoj link. Odjava ga skida sa liste, a ne briše ocene.
-- **Novi menadžer** se otvara skriptom `pnpm manager:create` (samostalna registracija je isključena). Alternativa: admin ekran (nije u MVP opsegu).
+- **Novi menadžer** se otvara skriptom `pnpm manager:create` (samostalna registracija je isključena). Alternativa: admin ekran (nije u MVP opsegu). Registracija je kasnije dodata, vidi unos 2026-12-01.
 - **Demo podaci** (`pnpm db:seed`): balon sa 4 lige, 4 odigrana kola i tekućim kolom sa mešanim statusima, da se svaki ekran vidi sa realnim stanjem.
 - **CI pokreće i integracione testove** nad lokalnim Supabase stack-om (bez servisa koji nam ne trebaju), da RLS i repozitorijumi budu provereni na svakom PR-u.
 
@@ -111,7 +111,7 @@ Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene al
 - **Testovi:** Vitest; domen i use case-ovi sa in-memory repozitorijumima (TDD), komponente sa Testing Library u jsdom-u. Alternativa: Jest (sporiji, više konfiguracije).
 - **Prettier + `eslint-config-prettier`:** jedan format bez rasprave. Alternativa: samo ESLint stilska pravila.
 - **TypeScript:** `strict` plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`.
-- **Supabase CLI kao dev zavisnost** (`pnpm exec supabase`), lokalni stack preko Docker-a; samostalna registracija isključena (`enable_signup: false`), jer novi balon otvara administrator.
+- **Supabase CLI kao dev zavisnost** (`pnpm exec supabase`), lokalni stack preko Docker-a; samostalna registracija isključena (`enable_signup: false`), jer novi balon otvara administrator. Uključena je 2026-12-01 (samostalna registracija balona).
 - **Fontovi:** učitava ih Reflektor `bundle.css` (Google Fonts), da porodice imaju tačna imena iz tokena. Alternativa: `next/font` (menja ime porodice, pa tokeni ne bi radili bez izmene).
 - **CI:** GitHub Actions — lint, typecheck, format, test, build na svaki PR i push na `master`.
 - **Node 24** (`.nvmrc`), pnpm 10.
