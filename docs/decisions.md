@@ -2,6 +2,16 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-01 · Slobodni termini
+
+- **Marketplace termina iz briefa („kasnije“) urađen je bez rezervacije i plaćanja.** Balon objavljuje stranu `/slobodni/[slug]` bez prijave, sa slobodnim terminima za narednih 7 dana, a dogovor ide preko Vibera. Online plaćanje, plaćeno isticanje i provizija nisu rađeni, jer je plaćanje vlasnik proizvoda za sada isključio. Alternativa: rezervacija na samoj strani, koja traži naplatu ili kaparu i potvrdu balona u realnom vremenu.
+- **Slobodan termin je ligaški dan i sat iz Podešavanja koji ne drži nijedan meč (ni nacrt kola) i nije iznajmljen.** Sati van lige se ne objavljuju, jer LineUp ne zna kada balon radi van lige. Kasno otkazan meč oslobađa svoj termin, pa se on pojavljuje na strani.
+- **Strana se vidi tek kada je postavka završena i kada je menadžer uključi i upiše Viber broj balona** (`/termini`, deo „Javna strana“). Nepoznat balon i isključena strana izgledaju isto („Strana nije pronađena“), da se po linku ne vidi koji baloni postoje.
+- **„Piši na Viber“ kopira gotovu poruku sa danom i satom i otvara Viber chat sa brojem balona,** isto kao ostale poruke dok Viber bot ne bude odobren. Upit se ne beleži: posetilac nije prijavljen i ne zna se da li je poruku zaista poslao.
+- **Menadžer označava termin kao iznajmljen** (napomena do 80 znakova, npr. kome) i može da ga oslobodi. Iznajmljen termin nestaje sa javne strane, planer kola ga preskače, premeštanje meča u njega se odbija, a kapitenima se ne nudi kao novi termin. Na tabli kola piše „Iznajmljen“. Termin u kom je ligaški meč ne može da se iznajmi.
+- **Čuvanje:** dve kolone na `venues` (`public_slots`, `contact_phone`; uključena strana mora imati broj) i tabela `slot_rentals` (jedan zakup po terenu i terminu). RLS tabelu daje samo menadžerima balona, anonimni posetilac je ne čita, a javnu stranu sastavlja server.
+- **Demo:** lige iz seed-a popunjavaju celu nedelju, pa su slobodni samo termini koje je oslobodilo kasno otkazivanje; jedan od njih je iznajmljen.
+
 ## 2026-12-01 · Samostalna registracija balona
 
 - **Registraciju je tražio vlasnik proizvoda, iako je brief stavlja van MVP-a.** Strana `/registracija` traži naziv balona, grad, e-poštu i lozinku (bar 8 znakova) i pravi nalog menadžera i balon, koji kreće od postavke (tereni, termini, lige, ekipe). Plaćanje, pretplata i odobravanje balona od strane LineUp tima nisu rađeni.

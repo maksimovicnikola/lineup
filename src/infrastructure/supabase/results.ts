@@ -4,6 +4,7 @@ import { AppError } from "@/application/errors";
 /** Unique constraints the user can fix, with the message to show for each. */
 const UNIQUE_MESSAGES: Record<string, string> = {
   matches_one_per_slot: "Termin je zauzet.",
+  slot_rentals_one_per_slot: "Termin je već iznajmljen.",
   teams_phone_per_venue: "Taj broj telefona već ima kapiten druge ekipe.",
   teams_league_id_name_key: "Ekipa već postoji u ligi.",
   leagues_venue_id_name_key: "Liga sa tim nazivom već postoji.",

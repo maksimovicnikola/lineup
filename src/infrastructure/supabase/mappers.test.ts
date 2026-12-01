@@ -10,6 +10,8 @@ const venueRow = (settings: NonNullable<Json>): Tables<"venues"> => ({
   settings,
   settings_saved_at: null,
   setup_completed: true,
+  public_slots: false,
+  contact_phone: null,
   created_at: "2026-11-30T10:00:00Z",
 });
 

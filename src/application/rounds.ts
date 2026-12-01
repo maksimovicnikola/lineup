@@ -38,6 +38,7 @@ import type {
   NewMatch,
   PreparedDelivery,
   Round,
+  SlotRental,
   Team,
   Venue,
 } from "./ports";
@@ -94,6 +95,8 @@ type RoundContext = {
   matches: MatchRecord[];
   /** Matches of other rounds and leagues that hold a slot in this week. */
   busy: MatchRecord[];
+  /** Slots of this week the manager rented out. */
+  rentals: SlotRental[];
   leagueMatches: MatchRecord[];
   leagues: League[];
   /** Number of every round of the league, by round id. */
@@ -101,14 +104,16 @@ type RoundContext = {
 };
 
 async function loadRoundContext(deps: Deps, venueId: string, round: Round): Promise<RoundContext> {
-  const [venue, leagues, teams, courts, leagueMatches, rounds, week] = await Promise.all([
+  const weekRange = { from: round.weekStart, to: addDays(round.weekStart, 6) };
+  const [venue, leagues, teams, courts, leagueMatches, rounds, week, rentals] = await Promise.all([
     loadVenue(deps, venueId),
     deps.repos.leagues.list(venueId),
     deps.repos.teams.list(venueId, { leagueId: round.leagueId }),
     deps.repos.courts.list(venueId),
     deps.repos.matches.list(venueId, { leagueId: round.leagueId }),
     deps.repos.rounds.list(venueId, { leagueId: round.leagueId }),
-    deps.repos.matches.list(venueId, { from: round.weekStart, to: addDays(round.weekStart, 6) }),
+    deps.repos.matches.list(venueId, weekRange),
+    deps.repos.rentals.list(venueId, weekRange),
   ]);
   return {
     venue,
@@ -126,6 +131,7 @@ async function loadRoundContext(deps: Deps, venueId: string, round: Round): Prom
     ),
     matches: leagueMatches.filter((match) => match.roundId === round.id),
     busy: week.filter((match) => match.roundId !== round.id && holdsSlot(match.status)),
+    rentals,
     leagueMatches,
     leagues,
     roundNumbers: new Map(rounds.map((other) => [other.id, other.number])),
@@ -178,11 +184,14 @@ function carriedOver(ctx: RoundContext): Pair[] {
   return [...carried.values()];
 }
 
-/** Future slots of the week that no match holds, not counting the matches in `except`. */
+/** Future slots of the week that no match holds and nobody rented, not counting `except`. */
 function freeSlots(ctx: RoundContext, now: Date, except: readonly string[] = []): SlotRef[] {
-  const taken = [...ctx.busy, ...ctx.matches.filter((match) => !except.includes(match.id))]
-    .filter((match) => holdsSlot(match.status))
-    .flatMap((match) => (match.slot ? [match.slot] : []));
+  const taken = [
+    ...[...ctx.busy, ...ctx.matches.filter((match) => !except.includes(match.id))]
+      .filter((match) => holdsSlot(match.status))
+      .flatMap((match) => (match.slot ? [match.slot] : [])),
+    ...ctx.rentals,
+  ];
   return ctx.slots.filter(
     (slot) =>
       !taken.some((other) => sameSlot(other, slot)) && matchStart(slot).getTime() > now.getTime(),
@@ -268,6 +277,7 @@ export type BoardMatch = MatchRecord & { homeName: string; awayName: string };
 export type BoardCell =
   | { kind: "match"; slot: SlotRef; match: BoardMatch }
   | { kind: "other_league"; slot: SlotRef; leagueName: string }
+  | { kind: "rented"; slot: SlotRef; note: string }
   | { kind: "free"; slot: SlotRef };
 
 export type BoardDay = {
@@ -315,6 +325,8 @@ function boardDays(ctx: RoundContext, matches: readonly BoardMatch[]): BoardDay[
     if (other) {
       return { kind: "other_league", slot, leagueName: leagueNames.get(other.leagueId) ?? "" };
     }
+    const rental = ctx.rentals.find((candidate) => sameSlot(candidate, slot));
+    if (rental) return { kind: "rented", slot, note: rental.note };
     return { kind: "free", slot };
   };
   const dates = [...new Set(ctx.slots.map((slot) => slot.date))].sort();
@@ -456,6 +468,9 @@ export async function moveMatch(
   const ctx = await contextOf(deps, venueId, match);
   if (!ctx.slots.some((slot) => sameSlot(slot, input.slot))) {
     throw new AppError("Termin nije u nedelji ovog kola.");
+  }
+  if (ctx.rentals.some((rental) => sameSlot(rental, input.slot))) {
+    throw new AppError("Termin je iznajmljen. Oslobodite ga na strani Slobodni termini.");
   }
   const open = freeSlots(ctx, deps.clock.now(), [match.id]);
   if (!open.some((slot) => sameSlot(slot, input.slot))) throw new AppError("Termin je zauzet.");

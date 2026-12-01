@@ -64,6 +64,18 @@ export function availabilityKeys(settings: SlotSettings): AvailabilityKey[] {
   );
 }
 
+/** Slots (termin × teren) on one date; none on a day without league matches. */
+export function dateSlots(
+  date: IsoDate,
+  settings: SlotSettings,
+  courtIds: readonly string[],
+): SlotRef[] {
+  if (!settings.weekdays.includes(isoWeekday(date))) return [];
+  return weeklyTimes(settings).flatMap((time) =>
+    courtIds.map((courtId) => ({ date, time, courtId })),
+  );
+}
+
 /** All slots (dan × termin × teren) in the week that starts on `weekStart`. */
 export function weekSlots(
   weekStart: IsoDate,

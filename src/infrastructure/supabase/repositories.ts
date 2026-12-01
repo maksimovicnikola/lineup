@@ -6,6 +6,7 @@ import type {
   MessageLogRepository,
   PlayerRepository,
   RatingRepository,
+  RentalRepository,
   Repositories,
   RoundRepository,
   TeamRepository,
@@ -21,6 +22,7 @@ import {
   toMatch,
   toPlayer,
   toRating,
+  toRental,
   toRound,
   toTeam,
   toVenue,
@@ -62,6 +64,8 @@ function venues(db: LineupClient): VenueRepository {
             settings: patch.settings && settingsJson(patch.settings),
             settings_saved_at: patch.settingsSavedAt,
             setup_completed: patch.setupCompleted,
+            public_slots: patch.publicSlots,
+            contact_phone: patch.contactPhone,
           })
           .eq("id", venueId)
           .select()
@@ -460,6 +464,43 @@ function messages(db: LineupClient): MessageLogRepository {
   };
 }
 
+function rentals(db: LineupClient): RentalRepository {
+  return {
+    async list(venueId, range) {
+      const rows = required(
+        await db
+          .from("slot_rentals")
+          .select()
+          .eq("venue_id", venueId)
+          .gte("slot_date", range.from)
+          .lte("slot_date", range.to)
+          .order("slot_date")
+          .order("slot_time"),
+      );
+      return rows.map(toRental);
+    },
+    async create(venueId, rental) {
+      const row = required(
+        await db
+          .from("slot_rentals")
+          .insert({
+            venue_id: venueId,
+            court_id: rental.courtId,
+            slot_date: rental.date,
+            slot_time: rental.time,
+            note: rental.note,
+          })
+          .select()
+          .single(),
+      );
+      return toRental(row);
+    },
+    async delete(venueId, rentalId) {
+      check(await db.from("slot_rentals").delete().eq("venue_id", venueId).eq("id", rentalId));
+    },
+  };
+}
+
 export function supabaseRepositories(db: LineupClient): Repositories {
   return {
     venues: venues(db),
@@ -472,5 +513,6 @@ export function supabaseRepositories(db: LineupClient): Repositories {
     ratings: ratings(db),
     events: events(db),
     messages: messages(db),
+    rentals: rentals(db),
   };
 }

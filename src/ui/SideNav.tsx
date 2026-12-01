@@ -9,6 +9,7 @@ const MANAGER_NAV = [
   { href: "/pregled", label: "Pregled" },
   { href: "/kolo", label: "Kolo" },
   { href: "/tabela", label: "Tabela i rezultati" },
+  { href: "/termini", label: "Slobodni termini" },
   { href: "/lige", label: "Lige" },
   { href: "/ekipe", label: "Ekipe i kapiteni" },
   { href: "/igraci", label: "Slobodni igrači" },

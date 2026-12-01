@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { confirmMatch, saveAvailability } from "@/application/captain";
+import { releaseSlot, rentSlot, savePublicSlots } from "@/application/free-slots";
 import { createLeague } from "@/application/leagues";
 import { captainLink } from "@/application/links";
 import { getOverview } from "@/application/overview";
@@ -250,6 +251,31 @@ describe("Supabase repositories", () => {
     const own = await client.from("venues").select("id, city");
     expect(own.data).toEqual([{ id: venue.id, city: "Beograd" }]);
     expect((await supabaseRepositories(client).venues.managedBy(user.user.id))?.id).toBe(venue.id);
+  });
+
+  it("keeps rented slots per venue and away from anonymous visitors", async () => {
+    const venue = await createVenue("Balon Termini");
+    const deps = depsFor(admin, new Date("2026-11-30T09:00:00Z"));
+    const [court] = await saveCourts(deps, venue.id, ["Teren 1"]);
+    await savePublicSlots(deps, venue.id, { enabled: true, phone: "064 111 2233" });
+    expect(await deps.repos.venues.get(venue.id)).toMatchObject({
+      publicSlots: true,
+      contactPhone: "+381641112233",
+    });
+
+    const slot = { date: "2026-12-01", time: "19:00", courtId: court!.id };
+    const rental = await rentSlot(deps, venue.id, { slot, note: "Marko" });
+    await expect(rentSlot(deps, venue.id, { slot, note: "" })).rejects.toThrow(
+      "Termin je već iznajmljen.",
+    );
+    const week = { from: "2026-11-30", to: "2026-12-06" };
+    expect(await deps.repos.rentals.list(venue.id, week)).toEqual([rental]);
+
+    const anon = createClient<Database>(url, publishable, noSession);
+    expect((await anon.from("slot_rentals").select("id")).data ?? []).toEqual([]);
+
+    await releaseSlot(deps, venue.id, rental.id);
+    expect(await deps.repos.rentals.list(venue.id, week)).toEqual([]);
   });
 
   it("refuses anonymous access", async () => {

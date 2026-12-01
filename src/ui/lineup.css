@@ -33,6 +33,10 @@
 .lu-block {
   display: block;
 }
+/* Long links wrap anywhere instead of widening the card. */
+.lu-break {
+  overflow-wrap: anywhere;
+}
 .lu-grow {
   flex: 1;
 }
@@ -1023,6 +1027,16 @@ a.rf-item__action {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+/* The copy note goes under the whole row, so it never squeezes the time beside the button. */
+.rf-item.lu-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+}
+.lu-slot > .lu-toast,
+.lu-slot > .lu-error {
+  grid-column: 1 / -1;
 }
 @media (pointer: coarse) {
   .rf-item__action,

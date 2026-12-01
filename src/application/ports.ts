@@ -3,7 +3,8 @@ import type { MatchResult, ResultEvent } from "@/domain/matches/result";
 import type { NeutralMessage } from "@/domain/messaging/messages";
 import type { FreePlayer, SignupValue, WantedPosition } from "@/domain/players/free-player";
 import type { Legs } from "@/domain/scheduling/season";
-import type { AvailabilityKey } from "@/domain/scheduling/slots";
+import type { AvailabilityKey, SlotRef } from "@/domain/scheduling/slots";
+import type { PhoneNumber } from "@/domain/teams/phone";
 import type { NewTeam } from "@/domain/teams/team-import";
 import type { IsoDate } from "@/domain/time/calendar";
 import type { VenueSettings } from "@/domain/venue/venue-settings";
@@ -17,7 +18,13 @@ export type Venue = {
   /** When the manager last saved slot settings; null until the setup step is done. */
   settingsSavedAt: string | null;
   setupCompleted: boolean;
+  /** Free slots are on the public page; the venue's Viber number is then required. */
+  publicSlots: boolean;
+  contactPhone: PhoneNumber | null;
 };
+
+/** A slot the manager gave to someone outside the leagues; no league match can take it. */
+export type SlotRental = SlotRef & { id: string; venueId: string; note: string };
 
 export type Court = { id: string; venueId: string; name: string; position: number };
 
@@ -137,9 +144,25 @@ export interface VenueRepository {
   update(
     venueId: string,
     patch: Partial<
-      Pick<Venue, "name" | "city" | "settings" | "settingsSavedAt" | "setupCompleted">
+      Pick<
+        Venue,
+        | "name"
+        | "city"
+        | "settings"
+        | "settingsSavedAt"
+        | "setupCompleted"
+        | "publicSlots"
+        | "contactPhone"
+      >
     >,
   ): Promise<Venue>;
+}
+
+export interface RentalRepository {
+  /** Rentals from `from` to `to`, both included. */
+  list(venueId: string, range: { from: IsoDate; to: IsoDate }): Promise<SlotRental[]>;
+  create(venueId: string, rental: SlotRef & { note: string }): Promise<SlotRental>;
+  delete(venueId: string, rentalId: string): Promise<void>;
 }
 
 export interface CourtRepository {
@@ -255,6 +278,7 @@ export type Repositories = {
   ratings: RatingRepository;
   events: MatchEventRepository;
   messages: MessageLogRepository;
+  rentals: RentalRepository;
 };
 
 export interface Clock {
