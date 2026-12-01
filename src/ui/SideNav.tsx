@@ -8,6 +8,7 @@ import { useId, useState, type ReactNode } from "react";
 const MANAGER_NAV = [
   { href: "/pregled", label: "Pregled" },
   { href: "/kolo", label: "Kolo" },
+  { href: "/tabela", label: "Tabela i rezultati" },
   { href: "/lige", label: "Lige" },
   { href: "/ekipe", label: "Ekipe i kapiteni" },
   { href: "/igraci", label: "Slobodni igrači" },

@@ -31,6 +31,12 @@ function whenOf(instant: string): string {
   return `${formatDateShort(local.date)} u ${local.time}`;
 }
 
+/** " 3:2", or nothing when the payload has no score. */
+function scoreOf(payload: Record<string, unknown>): string {
+  const { home, away } = payload;
+  return typeof home === "number" && typeof away === "number" ? ` ${home}:${away}` : "";
+}
+
 function describe(event: MatchEventRecord, names: Names): string {
   const side = sideOf(event.payload.side);
   const team = side ? names.team(side) : "Ekipa";
@@ -59,6 +65,14 @@ function describe(event: MatchEventRecord, names: Names): string {
       return `${team} je pisala slobodnom igraču ${names.player(event.payload.playerId)}`;
     case "free_player_found":
       return `${team} je našla igrača: ${names.player(event.payload.playerId)}`;
+    case "result_reported":
+      return `${team} je upisala rezultat${scoreOf(event.payload)}`;
+    case "result_confirmed":
+      return `${team} je potvrdila rezultat`;
+    case "result_disputed":
+      return `${team} je osporila rezultat, odlučuje menadžer`;
+    case "result_set":
+      return `Menadžer je upisao rezultat${scoreOf(event.payload)}`;
     default:
       return event.type;
   }

@@ -2,6 +2,16 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-01 · Rezultati i tabela
+
+- **Rezultat upisuje kapiten domaćina ili gosta, a druga ekipa ga potvrđuje** sa svog linka („Tačno“ / „Nije tačno“). Upis je moguć tek posle početka meča; početna strana linka nudi ga kada se meč završi, najviše sedam dana. Dok druga ekipa ne odgovori, ekipa koja je upisala može da ga ispravi. Alternativa: rezultat upisuje samo menadžer (još jedan posao baš za osobu koju rasterećujemo).
+- **Rezultat koji niko ne ospori važi posle 48 h** (`RESULT_STANDS_AFTER_HOURS`). Računa se pri čitanju, kao i rokovi za potvrdu, bez zakazanih poslova i bez promene u bazi. Alternativa: rezultat važi tek uz obe potvrde (jedna ekipa koja ne odgovara blokirala bi tabelu).
+- **Spor rešava menadžer:** „Nije tačno“ šalje meč na Pregled u „Traži vašu akciju“ (kartica „Sporan rezultat“ sa formom za konačan rezultat) i povećava broj u kartici „traži vašu akciju“. Sporovi se gledaju za poslednje dve nedelje, jer se spor često javi tek kada Pregled već pređe na novu nedelju. Rezultat koji upiše menadžer odmah važi i konačan je; menadžer može da ispravi i svaki drugi rezultat na strani „Tabela i rezultati“.
+- **Kasno otkazan meč se u tabeli računa 3:0 za drugu ekipu** (službeni rezultat), dok menadžer ne upiše drugačiji. Meč prebačen u sledeće kolo ili otkazan na vreme nema rezultat.
+- **Tabela:** pobeda 3 boda, nerešeno 1, poraz 0; pri istom broju bodova odlučuje gol-razlika, pa broj datih golova, pa ime ekipe. Međusobni susret nije uzet, jer u jednokružnoj ligi često ne postoji ili ga ima samo deo ekipa. Golovi od 0 do 99.
+- **Čuvanje:** rezultat je pet kolona na `matches` (golovi domaćina i gosta, stanje, ko je upisao, vreme), sa ograničenjem da su ili sve popunjene ili nijedna. Svaka promena upisuje i događaj meča (`result_reported`, `result_confirmed`, `result_disputed`, `result_set`), pa se vidi u istoriji meča. Alternativa: posebna tabela rezultata (još jedan upit i spoj za svaki prikaz, a meč ima tačno jedan rezultat).
+- **Kapiten vidi tabelu svoje lige** (`/k/[token]/tabela`, njegova ekipa je označena) i rezultate u rasporedu iz ugla svoje ekipe („Pobeda 3:1“, „Poraz 0:3 · službeni rezultat“). Na telefonu tabela skriva kolone pobeda, nerešenih i poraza, da bodovi ostanu na ekranu bez bočnog pomeranja.
+
 ## 2026-12-01 · Tokovi koji su falili: drugi rok, podsetnici, istorija, sve lige, metrike
 
 - **Kanal ostaje samo ručni Viber** (lični link, tekst za Viber grupu, „otvori chat sa gotovim tekstom“), po odluci vlasnika proizvoda dok Viber ne odobri bota. WhatsApp, SMS, email, web push, AI asistent i izbor kanala po kontaktu nisu rađeni.

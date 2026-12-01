@@ -1,6 +1,7 @@
 /**
  * Demo data for local development: one venue in Novi Sad with four leagues, past rounds with
- * ratings and the current round in mixed states. Dates follow today, so the demo always looks live.
+ * results and ratings, and the current round in mixed states. Dates follow today, so the demo
+ * always looks live.
  *
  * Run after `pnpm db:reset` with `pnpm db:seed`. Uses the secret key from `.env.local`.
  */
@@ -21,6 +22,7 @@ import { captainLink, playerLink, signupLink } from "../src/application/links";
 import { forwardProposal } from "../src/application/overview";
 import { signupPlayer } from "../src/application/players";
 import type { Deps, MatchRecord, Team } from "../src/application/ports";
+import { answerMatchResult, reportMatchResult } from "../src/application/results";
 import { approveAndSend, openRoundBoard, postponeMatch } from "../src/application/rounds";
 import { importTeams } from "../src/application/teams";
 import { FixedClock } from "../src/application/testing/in-memory";
@@ -253,10 +255,7 @@ async function playRound(
   for (const decision of decisions) await postponeMatch(deps, venueId, decision.match.id);
   const { round } = await approveAndSend(deps, venueId, draft.id);
   return (await deps.repos.matches.list(venueId, { roundId: round.id }))
-    .filter(
-      (match): match is MatchRecord & { slot: NonNullable<MatchRecord["slot"]> } =>
-        match.slot !== null && teamsById.has(match.homeTeamId),
-    )
+    .filter((match): match is Played => match.slot !== null && teamsById.has(match.homeTeamId))
     .map((match) => ({ match, players }));
 }
 
@@ -265,6 +264,33 @@ const captainToken = (teams: Map<string, Team>, teamId: string) =>
 
 function at(date: string, time: string, hoursOffset = 0) {
   return new Date(zonedToInstant(date, time, ZONE).getTime() + hoursOffset * 3_600_000);
+}
+
+type Played = MatchRecord & { slot: NonNullable<MatchRecord["slot"]> };
+type Answer = "confirm" | "dispute" | "none";
+
+const goals = () => Math.floor(rand() * 7);
+
+/** The home captain enters the score after the match; the away captain answers or stays silent. */
+async function enterResult(home: string, away: string, match: Played, answer: Answer, now: Date) {
+  const after = (hours: number) =>
+    new Date(Math.min(at(match.slot.date, match.slot.time, hours).getTime(), now.getTime()));
+  clock.set(after(3));
+  await reportMatchResult(deps, home, match.id, { home: goals(), away: goals() });
+  if (answer === "none") return;
+  clock.set(after(5));
+  await answerMatchResult(deps, away, match.id, answer === "confirm");
+}
+
+/**
+ * Last week's exceptions: one score in Liga A stands unanswered, one in Liga B is disputed and
+ * one in Liga C is missing.
+ */
+function lastWeekResult(leagueIndex: number, index: number): Answer | "missing" {
+  if (leagueIndex === 0 && index === 0) return "none";
+  if (leagueIndex === 1 && index === 1) return "dispute";
+  if (leagueIndex === 2 && index === 2) return "missing";
+  return "confirm";
 }
 
 async function main() {
@@ -296,9 +322,10 @@ async function main() {
   await addAvailability(teams);
   const players = await addPlayers(venueId);
 
+  let scoreMissing: Team | null = null;
   for (let number = 1; number <= PAST_ROUNDS; number += 1) {
     const weekStart = addDays(startDate, 7 * (number - 1));
-    for (const league of leagues) {
+    for (const [leagueIndex, league] of leagues.entries()) {
       clock.set(at(addDays(weekStart, -7), "10:00"));
       const played = await playRound(venueId, league.id, number, teamsById, players);
       for (const [index, { match }] of played.entries()) {
@@ -313,6 +340,9 @@ async function main() {
           clock.set(at(match.slot.date, match.slot.time, 3));
           await ratePlayer(deps, home, match.id, 3 + Math.floor(rand() * 3), pick(COMMENTS));
         }
+        const result = number === PAST_ROUNDS ? lastWeekResult(leagueIndex, index) : "confirm";
+        if (result === "missing") scoreMissing = teamsById.get(match.homeTeamId)!;
+        else await enterResult(home, away, match, result, now);
       }
     }
   }
@@ -356,6 +386,12 @@ async function main() {
         await cancelLateMatch(deps, home, match.id, phone.slice(-3));
         clock.set(now);
       }
+      // Of this week's played matches one in three waits for the other captain, one has no score.
+      const ended = start.getTime() + DEFAULT_SETTINGS.matchMinutes * 60_000 <= now.getTime();
+      if (ended && index % 3 !== 2) {
+        await enterResult(home, away, match, index % 3 === 0 ? "none" : "confirm", now);
+        clock.set(now);
+      }
     }
   }
 
@@ -366,6 +402,11 @@ async function main() {
   console.log("\nDemo je spreman.");
   console.log(`Menadžer: ${deps.baseUrl}/ulaz  ·  ${MANAGER.email} / ${MANAGER.password}`);
   console.log(`Kapiten (${someTeam.name}): ${captainLink(deps, someTeam)}`);
+  if (scoreMissing) {
+    console.log(
+      `Kapiten bez upisanog rezultata (${scoreMissing.name}): ${captainLink(deps, scoreMissing)}`,
+    );
+  }
   console.log(`Slobodan igrač: ${playerLink(deps, players[0]!)}`);
   console.log(`Prijava igrača: ${signupLink(deps, "balon-liman")}\n`);
 }

@@ -34,6 +34,11 @@ const matchRow = (patch: Partial<Tables<"matches">> = {}): Tables<"matches"> => 
   deposit_used: false,
   home_player_id: null,
   away_player_id: null,
+  home_score: null,
+  away_score: null,
+  result_status: null,
+  result_by: null,
+  result_at: null,
   created_at: "2026-11-30T10:00:00Z",
   updated_at: "2026-11-30T10:00:00Z",
   ...patch,
@@ -72,6 +77,22 @@ describe("Supabase row mappers", () => {
     });
     expect(() => toMatch(matchRow({ status: "lost" }))).toThrow("status");
     expect(() => toMatch(matchRow({ cancelled_by: "referee" }))).toThrow("cancelled_by");
+    const scored = {
+      home_score: 3,
+      away_score: 2,
+      result_status: "reported",
+      result_by: "home",
+      result_at: "2026-12-08T20:15:00+00:00",
+    };
+    expect(toMatch(matchRow(scored)).result).toEqual({
+      home: 3,
+      away: 2,
+      status: "reported",
+      by: "home",
+      at: "2026-12-08T20:15:00+00:00",
+    });
+    expect(toMatch(matchRow()).result).toBeNull();
+    expect(() => toMatch(matchRow({ ...scored, result_by: "referee" }))).toThrow("result_by");
     expect(() => toEvent({ ...eventRow, actor: "referee" })).toThrow("actor");
   });
 

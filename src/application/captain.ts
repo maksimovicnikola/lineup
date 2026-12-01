@@ -34,43 +34,19 @@ import {
 } from "@/domain/scheduling/slots";
 import { addDays, localDateOf, type IsoDate } from "@/domain/time/calendar";
 import { roundDeadlines, type VenueSettings } from "@/domain/venue/venue-settings";
-import { AppError, NotFoundError, requireFound } from "./errors";
 import {
-  courtName,
-  freePlayerOf,
-  loadMatch,
-  loadPlayer,
-  loadRound,
-  loadTeam,
-  messageSlot,
-  nameMap,
-} from "./lookups";
+  leagueTeamNames,
+  loadCaptainMatch,
+  resolveCaptain,
+  type CaptainSession,
+} from "./captain-session";
+import { AppError } from "./errors";
+import { courtName, freePlayerOf, loadPlayer, loadTeam, messageSlot, nameMap } from "./lookups";
 import { recordEvents, saveChange } from "./match-changes";
 import { prepareMessage } from "./messaging";
 import { withTeamNames } from "./players";
-import type { Court, Deps, League, MatchRecord, Player, Round, Team, Venue } from "./ports";
-
-type CaptainSession = { team: Team; venue: Venue; league: League; courts: Court[] };
-
-const EXPIRED = "Link više ne važi. Zatražite novi od menadžera balona.";
-
-async function resolveCaptain(deps: Deps, token: string): Promise<CaptainSession> {
-  const subject = deps.tokens.verify(token);
-  if (!subject || subject.kind !== "captain") throw new NotFoundError(EXPIRED);
-  const team = await deps.repos.teams.findById(subject.id);
-  if (!team || team.linkVersion !== subject.version) throw new NotFoundError(EXPIRED);
-  const [venue, league, courts] = await Promise.all([
-    deps.repos.venues.get(team.venueId),
-    deps.repos.leagues.get(team.venueId, team.leagueId),
-    deps.repos.courts.list(team.venueId),
-  ]);
-  return {
-    team,
-    venue: requireFound(venue, EXPIRED),
-    league: requireFound(league, EXPIRED),
-    courts,
-  };
-}
+import type { Deps, MatchRecord, Player, Round } from "./ports";
+import { resultLabel, resultTasks } from "./results";
 
 function hasEnded(match: MatchRecord, settings: VenueSettings, now: Date): boolean {
   return match.slot !== null && matchEnd(match.slot, settings.matchMinutes) <= now;
@@ -97,10 +73,6 @@ function scheduleOf(matches: readonly MatchRecord[], rounds: ReadonlyMap<string,
       return round && isScheduled(match) ? [{ match, round }] : [];
     })
     .sort((a, b) => a.round.number - b.round.number || start(a.match) - start(b.match));
-}
-
-async function leagueTeamNames(deps: Deps, session: CaptainSession) {
-  return nameMap(await deps.repos.teams.list(session.venue.id, { leagueId: session.league.id }));
 }
 
 export type CaptainMatchView = {
@@ -172,16 +144,15 @@ export async function captainHome(deps: Deps, token: string) {
     /** False until the captain saves availability once; the first visit starts there. */
     availabilityEntered: session.team.availabilityUpdatedAt !== null,
     next: next ? toView(deps, session, next.match, next.round, names) : null,
+    results: resultTasks({
+      teamId: session.team.id,
+      matches,
+      rounds,
+      names,
+      matchMinutes: session.venue.settings.matchMinutes,
+      now,
+    }),
   };
-}
-
-async function loadCaptainMatch(deps: Deps, token: string, matchId: string) {
-  const session = await resolveCaptain(deps, token);
-  const match = await loadMatch(deps, session.venue.id, matchId);
-  const side = sideOf(match, session.team.id);
-  const round = await loadRound(deps, session.venue.id, match.roundId);
-  if (round.status !== "sent") throw new AppError("Kolo još nije objavljeno.");
-  return { session, match, side, round };
 }
 
 function applyAsCaptain(deps: Deps, match: MatchRecord, side: Side, change: MatchChange) {
@@ -431,6 +402,8 @@ const PLAYED: readonly MatchRecord["status"][] = ["pending", "confirmed"];
 export type ScheduleEntry = {
   match: CaptainMatchView;
   toRate: { playerId: string; name: string; position: string } | null;
+  /** The score from the team's side, e.g. "Pobeda 3:1 · čeka potvrdu"; null while there is none. */
+  result: string | null;
 };
 
 /** The next round after the published ones, while the season lasts. */
@@ -464,7 +437,7 @@ export async function teamSchedule(deps: Deps, token: string) {
   for (const { match, round } of scheduleOf(matches, rounds)) {
     const view = toView(deps, session, match, round, names);
     if (!hasEnded(match, session.venue.settings, now)) {
-      upcoming.push({ match: view, toRate: null });
+      upcoming.push({ match: view, toRate: null, result: null });
     } else if (PLAYED.includes(match.status)) {
       const playerId = freePlayerOf(match, view.side);
       const player = players.find((candidate) => candidate.id === playerId);
@@ -475,7 +448,10 @@ export async function teamSchedule(deps: Deps, token: string) {
           player && !rated
             ? { playerId: player.id, name: player.name, position: player.position }
             : null,
+        result: resultLabel(match, view.side, now),
       });
+    } else if (match.status === "late_cancelled") {
+      played.unshift({ match: view, toRate: null, result: resultLabel(match, view.side, now) });
     }
   }
   return {

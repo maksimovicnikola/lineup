@@ -919,6 +919,61 @@ button.lu-choice:focus-visible {
   font-weight: 800;
 }
 
+/* Score entry: home goals, a colon, away goals; each field is labelled with its team. */
+.lu-score-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+.lu-score-entry .rf-field {
+  max-width: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lu-score-entry .rf-field input {
+  width: 100%;
+  text-align: center;
+  font: var(--text-display-m);
+}
+.lu-score-entry__colon {
+  font: var(--text-display-m);
+  line-height: 48px;
+}
+.lu-details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font: var(--text-body-strong);
+  cursor: pointer;
+}
+.lu-details[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+/* League table: narrow numeric columns, the viewer's team marked on the left edge. */
+.lu-table--compact th,
+.lu-table--compact td {
+  padding: var(--space-2) var(--space-3);
+}
+.lu-table--compact td.lu-num,
+.lu-table--compact th.lu-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container (max-width: 30rem) {
+  .lu-table--compact .lu-wide {
+    display: none;
+  }
+}
+.lu-table tr.lu-mine td {
+  font: var(--text-body-strong);
+}
+.lu-table tr.lu-mine td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
 /* QR block */
 .lu-qr {
   width: 100%;

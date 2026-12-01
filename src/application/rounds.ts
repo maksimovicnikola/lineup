@@ -206,6 +206,7 @@ function draftMatch(ctx: RoundContext, planned: PlannedMatch): NewMatch {
     depositUsed: false,
     homePlayerId: null,
     awayPlayerId: null,
+    result: null,
   };
 }
 

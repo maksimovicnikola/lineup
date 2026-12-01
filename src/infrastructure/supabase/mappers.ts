@@ -13,6 +13,7 @@ import type {
   Venue,
 } from "@/application/ports";
 import type { MatchStatus, Side } from "@/domain/matches/match";
+import type { MatchResult, ResultStatus } from "@/domain/matches/result";
 import { POSITIONS } from "@/domain/players/free-player";
 import type { SlotRef } from "@/domain/scheduling/slots";
 import { WEEKDAYS } from "@/domain/time/calendar";
@@ -32,6 +33,8 @@ const MATCH_STATUSES: readonly MatchStatus[] = [
 ];
 const SIDES: readonly Side[] = ["home", "away"];
 const ACTORS: readonly Actor[] = ["manager", ...SIDES, "system"];
+const RESULT_STATUSES: readonly ResultStatus[] = ["reported", "confirmed", "disputed"];
+const RESULT_SOURCES: readonly MatchResult["by"][] = [...SIDES, "manager"];
 
 /** Narrows a checked column to the domain type; a value outside it means the two have drifted. */
 function oneOf<T extends string | number>(
@@ -133,6 +136,27 @@ function slotOf(date: string | null, time: string | null, courtId: string | null
   return date && time && courtId ? { date, time, courtId } : null;
 }
 
+/** The constraint keeps the five result columns set together, so one null means no result. */
+function resultOf(row: Tables<"matches">): MatchResult | null {
+  const { home_score, away_score, result_status, result_by, result_at } = row;
+  if (
+    home_score === null ||
+    away_score === null ||
+    result_status === null ||
+    result_by === null ||
+    result_at === null
+  ) {
+    return null;
+  }
+  return {
+    home: home_score,
+    away: away_score,
+    status: oneOf(RESULT_STATUSES, result_status, "result_status"),
+    by: oneOf(RESULT_SOURCES, result_by, "result_by"),
+    at: result_at,
+  };
+}
+
 export const toMatch = (row: Tables<"matches">): MatchRecord => ({
   id: row.id,
   venueId: row.venue_id,
@@ -150,6 +174,7 @@ export const toMatch = (row: Tables<"matches">): MatchRecord => ({
   depositUsed: row.deposit_used,
   homePlayerId: row.home_player_id,
   awayPlayerId: row.away_player_id,
+  result: resultOf(row),
 });
 
 export function matchRow(match: NewMatch): TablesInsert<"matches"> {
@@ -173,6 +198,11 @@ export function matchRow(match: NewMatch): TablesInsert<"matches"> {
     deposit_used: match.depositUsed,
     home_player_id: match.homePlayerId,
     away_player_id: match.awayPlayerId,
+    home_score: match.result?.home ?? null,
+    away_score: match.result?.away ?? null,
+    result_status: match.result?.status ?? null,
+    result_by: match.result?.by ?? null,
+    result_at: match.result?.at ?? null,
   };
 }
 
