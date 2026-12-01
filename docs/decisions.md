@@ -2,6 +2,15 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-01 · Lični link kapitena na početnom ekranu
+
+- **„Aplikacija za kapitene“ iz briefa urađena je kao web aplikacija (PWA), bez prodavnice i bez push obaveštenja.** Lični link kapitena ima svoj manifest (`/k/[token]/manifest.webmanifest`), pa se dodaje na početni ekran i otvara bez trake pregledača, pravo na stranu ekipe. Push obaveštenja nisu rađena jer je jedini kanal za sada Viber. Alternativa: nativna aplikacija (prodavnice, dve platforme, održavanje), koju brief stavlja van MVP-a.
+- **Manifest je vezan za link:** `start_url` i `scope` su lični link, a ime je „LineUp · ekipa“. Kada menadžer zameni kapitena i link, stara ikonica otvara stranu „Link ne važi“, a manifest starog linka vraća 404. Odgovor se ne kešira (`private, no-store`), jer sadrži lični link.
+- **Link ka manifestu u `<head>` dodaje mala klijentska komponenta,** a ne `generateMetadata`: na dinamičkim stranama Next metadata zavisnu od tokena šalje naknadno u `<body>`, a Chrome manifest čita samo iz `<head>` (provereno na produkcijskom buildu; u dev režimu razlika se ne vidi). Oznake za iPhone ne zavise od tokena, pa su obična statička metadata.
+- **Početna strana kapitena objašnjava kako se link dodaje** (iPhone: Podeli, pa „Dodaj na početni ekran“; Android: meni, pa „Instaliraj aplikaciju“). Gde Chrome sam nudi instalaciju, to je jedno dugme. Objašnjenje se ne prikazuje kada je strana otvorena sa početnog ekrana.
+- **Ikone** (`icon.tsx` 192 i 512 px, `apple-icon.tsx` 180 px) nastaju pri buildu: „LU“ u limeti na tamnoj podlozi, nacrtano okvirima, bez fonta, unutar dela koji Android ne odseca. Pravi logo još ne postoji.
+- **Slobodni igrač (`/i/`) nije dobio manifest:** njegov link služi za retka podešavanja dana, a poruke mu stižu na Viber.
+
 ## 2026-12-01 · Slobodni termini
 
 - **Marketplace termina iz briefa („kasnije“) urađen je bez rezervacije i plaćanja.** Balon objavljuje stranu `/slobodni/[slug]` bez prijave, sa slobodnim terminima za narednih 7 dana, a dogovor ide preko Vibera. Online plaćanje, plaćeno isticanje i provizija nisu rađeni, jer je plaćanje vlasnik proizvoda za sada isključio. Alternativa: rezervacija na samoj strani, koja traži naplatu ili kaparu i potvrdu balona u realnom vremenu.

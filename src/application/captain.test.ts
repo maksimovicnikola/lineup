@@ -3,6 +3,7 @@ import {
   alternativesFor,
   availabilityFor,
   cancelLateMatch,
+  captainApp,
   captainHome,
   confirmMatch,
   freePlayersFor,
@@ -37,6 +38,16 @@ describe("captain link", () => {
     expect(captainLink(ctx.deps, home)).toBe(`https://lineup.test/k/${homeToken}`);
     await ctx.deps.repos.teams.update(ctx.venue.id, home.id, { linkVersion: 2 });
     await expect(captainHome(ctx.deps, homeToken)).rejects.toThrow("Link više ne važi.");
+  });
+
+  it("names the home-screen app until the link is replaced", async () => {
+    const { ctx, home, homeToken } = await sentRound();
+    expect(await captainApp(ctx.deps, homeToken)).toEqual({
+      teamName: home.name,
+      venueName: ctx.venue.name,
+    });
+    await ctx.deps.repos.teams.update(ctx.venue.id, home.id, { linkVersion: 2 });
+    await expect(captainApp(ctx.deps, homeToken)).rejects.toThrow("Link više ne važi.");
   });
 
   it("shows the next match with the opponent's confirmation and the deadline", async () => {

@@ -1028,6 +1028,12 @@ a.rf-item__action {
   align-items: center;
   text-decoration: none;
 }
+/* Opened from the home screen already: nothing left to explain. */
+@media (display-mode: standalone) {
+  .lu-install {
+    display: none;
+  }
+}
 /* The copy note goes under the whole row, so it never squeezes the time beside the button. */
 .rf-item.lu-slot {
   display: grid;

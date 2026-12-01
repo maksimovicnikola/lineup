@@ -155,6 +155,12 @@ export async function captainHome(deps: Deps, token: string) {
   };
 }
 
+/** What the captain's personal link is called once it is added to the home screen. */
+export async function captainApp(deps: Deps, token: string) {
+  const { team, venue } = await resolveCaptain(deps, token);
+  return { teamName: team.name, venueName: venue.name };
+}
+
 function applyAsCaptain(deps: Deps, match: MatchRecord, side: Side, change: MatchChange) {
   return saveChange(deps, match, change, { actor: side, channel: "link" });
 }
