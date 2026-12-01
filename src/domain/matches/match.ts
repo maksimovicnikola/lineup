@@ -200,7 +200,7 @@ export function cancelLate(
   const policy = cancellationPolicy(match, now, freeHours);
   if (policy === "closed") throw new MatchRuleError("Meč je već počeo.");
   if (policy === "free")
-    throw new MatchRuleError("Do meča je više od 24 h; izaberite drugi termin.");
+    throw new MatchRuleError(`Do meča je više od ${freeHours} h; izaberite drugi termin.`);
   if (enteredDigits.trim() !== lastDigits(captainPhone, 3)) {
     throw new MatchRuleError("Poslednje 3 cifre telefona se ne poklapaju.");
   }

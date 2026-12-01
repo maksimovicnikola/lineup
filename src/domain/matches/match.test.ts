@@ -166,6 +166,9 @@ describe("match", () => {
     expect(() => cancelLate(base, "away", "000", "+381642223344", now, 24)).toThrow(
       "Poslednje 3 cifre telefona se ne poklapaju",
     );
+    expect(() => cancelLate(base, "away", "344", "+381642223344", now, 12)).toThrow(
+      "Do meča je više od 12 h; izaberite drugi termin.",
+    );
     const result = cancelLate(base, "away", "344", "+381642223344", now, 24);
     expect(result.match).toMatchObject({ status: "late_cancelled", cancelledBy: "away" });
     expect(result.events).toEqual([{ type: "late_cancellation", matchId: "m1", side: "away" }]);
