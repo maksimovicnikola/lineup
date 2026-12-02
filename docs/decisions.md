@@ -2,6 +2,11 @@
 
 Kratak dnevnik odluka. Novi unos ide na vrh: datum, odluka, zašto, odbačene alternative.
 
+## 2026-12-02 · Jedna komanda za lokalno pokretanje i gašenje
+
+- **`pnpm local:start` i `pnpm local:stop` (`scripts/local.sh`) dižu i gase ceo lokalni projekat.** Start pokrene Docker Desktop ako daemon ne radi, zatim Supabase ovog projekta i `pnpm dev` u pozadini (`nohup`, pid i log u `.lineup/`, koji nije u gitu). Stop ugasi taj dev server i Supabase samo ovog projekta (`supabase stop`). Alternativa: ostaviti tri ručne komande iz README-a; ostaju za prvo podešavanje (env, migracije, seed).
+- **Docker Desktop se gasi samo kada posle Supabase-a nema nijednog drugog kontejnera.** Gašenje Dockera gasi i tuđe lokalne projekte koji su se podigli s njim. Ako drugi kontejneri rade, komanda ih ispiše i Docker ostavi uključen.
+
 ## 2026-12-01 · Lični link kapitena na početnom ekranu
 
 - **„Aplikacija za kapitene“ iz briefa urađena je kao web aplikacija (PWA), bez prodavnice i bez push obaveštenja.** Lični link kapitena ima svoj manifest (`/k/[token]/manifest.webmanifest`), pa se dodaje na početni ekran i otvara bez trake pregledača, pravo na stranu ekipe. Push obaveštenja nisu rađena jer je jedini kanal za sada Viber. Alternativa: nativna aplikacija (prodavnice, dve platforme, održavanje), koju brief stavlja van MVP-a.

@@ -19,6 +19,13 @@ pnpm db:seed             # demo balon „Balon Liman“ sa 4 lige i tekućim kol
 pnpm dev                 # http://localhost:3000
 ```
 
+Kad je to jednom podešeno, projekat se diže i gasi dvema komandama. `pnpm local:start` pokrene Docker Desktop ako ne radi, lokalni Supabase ovog projekta i dev server u pozadini, pa ispiše adresu. `pnpm local:stop` ugasi dev server i Supabase ovog projekta. Docker Desktop ugasi samo ako posle toga nema drugih kontejnera, da ne bi stao neki drugi lokalni projekat. Log dev servera je `.lineup/dev.log`.
+
+```bash
+pnpm local:start
+pnpm local:stop
+```
+
 Demo menadžer posle `pnpm db:seed`: `menadzer@lineup.test` / `lineup-demo-2026`. Seed ispisuje i primer linkova za kapitena i slobodnog igrača, i adresu javne strane slobodnih termina.
 
 Novi balon sa praznom postavkom: `pnpm manager:create <email> <lozinka> "<naziv balona>" <slug>`, ili registracijom na `/registracija`. Lokalno link za potvrdu e-pošte stiže u Mailpit (http://127.0.0.1:55324).
@@ -57,7 +64,7 @@ CI (GitHub Actions) pokreće sve navedeno na svaki PR.
 | `src/ui/`                     | Reflektor React komponente                                                                                                                                                            |
 | `src/app/`                    | Rute: menadžer (akcije u `_actions/`, deljene komponente u `_components/`), `/registracija` novi balon, `/k/` kapiten, `/i/` i `/prijava/` igrač, `/slobodni/` javni slobodni termini |
 | `supabase/`                   | Konfiguracija i migracije                                                                                                                                                             |
-| `scripts/`                    | Seed i otvaranje novog menadžera                                                                                                                                                      |
+| `scripts/`                    | Seed, otvaranje novog menadžera i `local.sh` (pokretanje i gašenje lokalnog projekta)                                                                                                 |
 | `docs/`                       | Product brief, UX mapa, opis svih funkcionalnosti (`docs/funkcionalnosti.md`) i dnevnik odluka (`docs/decisions.md`)                                                                  |
 | `design/`                     | Reflektor dizajn sistem i wireframe-ovi                                                                                                                                               |
 | `AGENTS.md`, `.cursor/rules/` | Uputstva i pravila za AI agente (Cursor)                                                                                                                                              |
